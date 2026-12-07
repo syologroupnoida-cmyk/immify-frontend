@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import VendorImage from "@/components/common/VendorImage";
 import Link from "next/link";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
@@ -114,7 +115,7 @@ export default function VendorDetailSection({ vendor, vendorUserId = "" }) {
   return (
     <main className="min-h-screen bg-[#f4f7fb] pb-12">
       <section className="relative isolate flex min-h-[420px] items-center overflow-hidden bg-slate-950 px-4 pb-16 pt-28 text-center text-white sm:px-6 lg:px-8">
-        <Image src={currentVendor.image || vendorFallbackImage} alt={currentVendor.name} fill priority unoptimized sizes="100vw" className="absolute inset-0 -z-20 object-cover opacity-55" />
+        <VendorImage src={currentVendor.image || vendorFallbackImage} alt={currentVendor.name} fill priority unoptimized sizes="100vw" className="absolute inset-0 -z-20 object-cover opacity-55" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-b from-slate-950/86 via-[#1f2a77]/72 to-slate-950/82" />
         <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
           <p className="mt-8 text-xs font-semibold uppercase tracking-[0.24em] text-sky-100">{categoryTitle}</p>

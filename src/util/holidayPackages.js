@@ -1,7 +1,7 @@
 import MainApi from "@/util/MainApi";
 
 export const HOLIDAY_PACKAGES_ENDPOINT = "/holiday-packages";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.immify.in/api/v1";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || "https://api.immifyglobal.com/api/v1";
 const HOLIDAY_PACKAGES_ENDPOINT_CANDIDATES = [
   HOLIDAY_PACKAGES_ENDPOINT,
   "/packages",

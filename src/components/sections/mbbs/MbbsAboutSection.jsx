@@ -44,7 +44,7 @@ export default function MbbsAboutSection() {
           </div>
 
           <div>
-            <h2 className="max-w-3xl text-4xl font-bold leading-tight text-[#062c53] sm:text-5xl">
+            <h2 className="max-w-3xl text-xl font-bold leading-tight text-[#062c53] sm:text-2xl">
               Empowering <span className="text-blue-600">Future Doctors</span> Since 2009
             </h2>
             <p className="mt-7 text-sm leading-8 text-slate-700 sm:text-base">

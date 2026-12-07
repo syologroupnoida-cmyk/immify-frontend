@@ -1,6 +1,6 @@
 import { getLoginPath, normalizeRole } from '@/util/authRouting';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immify.in/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immifyglobal.com/api/v1';
 const REFRESH_ENDPOINTS = ['/api/v1/auth/refresh'];
 let authRedirectStarted = false;
 

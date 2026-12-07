@@ -1,4 +1,4 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immify.in/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immifyglobal.com/api/v1';
 
 function getTargetUrl(req) {
   const path = Array.isArray(req.query.path) ? req.query.path.join('/') : req.query.path;

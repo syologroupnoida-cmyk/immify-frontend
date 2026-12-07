@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: Caller-derived subset of the existing frontend API contract. It does not assert database persistence or undocumented upstream validation rules.
 servers:
-  - url: https://api.immify.in/api/v1
+  - url: https://api.immifyglobal.com/api/v1
 paths:
   /leads:
     post:

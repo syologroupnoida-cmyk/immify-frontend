@@ -32,8 +32,8 @@ export default function MbbsHeroSection() {
   return (
     <section className="relative overflow-hidden bg-slate-950 px-4 pt-24 pb-10 text-white sm:px-6 lg:px-8">
       <img
-        src="/images/home/home-hero-study.png"
-        alt="MBBS study abroad"
+        src="/images/mbbs/mbbs-hero-medical-students.png"
+        alt="Medical students outside a university campus"
         className="absolute inset-0 h-full w-full object-cover"
       />
       <div className="absolute inset-0 bg-gradient-to-r from-slate-950/88 via-slate-900/62 to-slate-950/10" />

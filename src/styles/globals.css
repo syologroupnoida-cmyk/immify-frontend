@@ -109,7 +109,7 @@ a:hover {
   display: flex;
   width: max-content;
   gap: 1.5rem;
-  animation: mbbs-marquee-left 32s linear infinite;
+  animation: mbbs-marquee-left 80s linear infinite;
 }
 
 .mbbs-marquee-track-reverse {

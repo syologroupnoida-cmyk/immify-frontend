@@ -1,3 +1,4 @@
+import Link from "next/link";
 import SectionTitle from "./SectionTitle";
 import { destinations } from "./mbbsData";
 
@@ -11,7 +12,7 @@ export default function MbbsDestinationsSection() {
       />
       <div className="mx-auto mt-9 grid max-w-7xl gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {destinations.map((item) => (
-          <article key={item.name} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <Link key={item.name} href={`/mbbs-study-abroad/countries/${item.name.toLowerCase().replace(/\s+/g, "-")}`} className="block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-blue-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">
             <img src={item.image} alt={item.name} className="h-40 w-full object-cover" />
             <div className="p-4">
               <h3 className="text-lg font-semibold text-slate-900">MBBS in {item.name}</h3>
@@ -20,7 +21,7 @@ export default function MbbsDestinationsSection() {
                 <span className="rounded-lg bg-slate-50 p-2">Duration: {item.duration}</span>
               </div>
             </div>
-          </article>
+          </Link>
         ))}
       </div>
     </section>

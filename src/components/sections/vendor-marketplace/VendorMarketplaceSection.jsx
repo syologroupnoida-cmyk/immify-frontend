@@ -1,7 +1,7 @@
 import PortalHero from "@/components/common/PortalHero";
 import PortalFaqs from "@/components/common/PortalFaqs";
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
+import VendorImage from "@/components/common/VendorImage";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import FormControl from "@mui/material/FormControl";
@@ -10,7 +10,6 @@ import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
-import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import PhoneAndroidRoundedIcon from "@mui/icons-material/PhoneAndroidRounded";
@@ -19,8 +18,6 @@ import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import TuneRoundedIcon from "@mui/icons-material/TuneRounded";
-import VerifiedRoundedIcon from "@mui/icons-material/VerifiedRounded";
-import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
   vendorMarketplaceListings,
   vendorMarketplaceLocations,
@@ -88,7 +85,7 @@ export default function VendorMarketplaceSection() {
 
   const selectedLocationValues = useMemo(() => (
     internationalCountry ? [] : selectedLocations === null
-      ? (typeof router.query.location === "string" ? [router.query.location] : [])
+      ? (typeof router.query.location === "string" ? [vendorMarketplaceLocations.find((location) => normalizeFilterText(location.slug) === normalizeFilterText(router.query.location) || normalizeFilterText(location.name) === normalizeFilterText(router.query.location))?.slug || router.query.location] : [])
       : selectedLocations
   ), [internationalCountry, router.query.location, selectedLocations]);
   const dynamicCategoryOptions = useMemo(() => {
@@ -179,7 +176,7 @@ export default function VendorMarketplaceSection() {
       if (active) setVendorsLoading(true);
     });
     fetchVendors({
-      city: selectedLocation?.name || "",
+      city: selectedLocation?.name || selectedLocationValues[0] || "",
       state: selectedLocation?.state || "",
       country: selectedCountry || (selectedLocation ? "India" : ""),
       categoryId: selectedCategoryValues[0] || "",
@@ -230,7 +227,7 @@ export default function VendorMarketplaceSection() {
           || textMatchesAny(vendor.specialty, categoryNeedles)
           || (vendor.services || []).some((service) => textMatchesAny(service, categoryNeedles));
       });
-      const matchesLocation = usingApiVendors || !selectedLocationValues.length || selectedLocationValues.includes(vendor.locationSlug);
+      const matchesLocation = usingApiVendors || !selectedLocationValues.length || selectedLocationValues.some((location) => normalizeFilterText(location) === normalizeFilterText(vendor.locationSlug) || normalizeFilterText(location) === normalizeFilterText(vendor.city));
       const matchesService = usingApiVendors || !selectedServices.length || selectedServices.some((selectedService) => {
         const selectedServiceOption = dynamicServiceOptions.find((service) => service.slug === selectedService);
         const serviceNeedles = getCategoryNeedles(selectedServiceOption?.title || selectedService);
@@ -291,7 +288,7 @@ export default function VendorMarketplaceSection() {
   const firstLocation = selectedLocationValues[0]
     ? vendorMarketplaceLocations.find((location) => location.slug === selectedLocationValues[0])
     : null;
-  const locationName = firstLocation?.name || selectedCountry || "All locations";
+  const locationName = firstLocation?.name || selectedLocationValues[0] || selectedCountry || "All locations";
   const firstCategory = selectedCategoryValues[0]
     ? dynamicCategoryOptions.find((category) => category.slug === selectedCategoryValues[0])
     : null;
@@ -321,6 +318,7 @@ export default function VendorMarketplaceSection() {
                 MenuProps={{ disableScrollLock: true, slotProps: { paper: { sx: { maxHeight: 320 } } } }}
               >
                 <MenuItem value="">All cities</MenuItem>
+                {selectedLocationValues[0] && !vendorMarketplaceLocations.some((location) => location.slug === selectedLocationValues[0]) && <MenuItem value={selectedLocationValues[0]}>{selectedLocationValues[0]}</MenuItem>}
                 {vendorMarketplaceLocations.slice(0, 30).map((location) => (
                   <MenuItem key={location.slug} value={location.slug}>{location.name}</MenuItem>
                 ))}
@@ -546,59 +544,38 @@ function SelectFilterChip({
 
 function VendorListCard({ vendor }) {
   const detailSlug = vendor.vendorUserId || vendor.slug;
-  const phoneNumber = vendor.phone || "08487868432";
+  const location = [...new Set([vendor.address, vendor.city, vendor.state].filter(Boolean))].join(", ");
+  const details = [vendor.specialty, vendor.experience !== "Verified" ? vendor.experience : "", vendor.responseTime && `Responds ${vendor.responseTime.toLowerCase()}`].filter(Boolean);
+  const services = (vendor.services || []).filter((service) => service && service !== vendor.specialty).slice(0, 3);
 
   return (
-    <article className="group relative min-h-[188px] rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-md">
+    <article className="group relative rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-200 hover:shadow-md sm:p-6">
       <Link href={`/marketplace/vendors/${detailSlug}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`View ${vendor.name} details`} />
-      <div className="pointer-events-none relative z-10 grid gap-5 md:grid-cols-[190px_1fr]">
-        <div className="relative h-[156px] overflow-hidden rounded-md bg-slate-100">
-          <Image
-            src={vendor.image || vendorFallbackImage}
-            alt={vendor.name}
-            fill
-            unoptimized
-            sizes="(min-width: 768px) 190px, 100vw"
-            className="object-cover transition duration-300 group-hover:scale-105"
-          />
-          <span className="absolute right-2 top-1/2 flex h-9 w-8 -translate-y-1/2 items-center justify-center bg-transparent text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]">
-            <KeyboardArrowRightRoundedIcon className="h-6 w-6" />
-          </span>
+      <div className="pointer-events-none relative z-10 grid gap-5 sm:grid-cols-[200px_minmax(0,1fr)]">
+        <div className="relative h-48 overflow-hidden rounded-md bg-slate-100 sm:h-[225px]">
+          <VendorImage src={vendor.image || vendorFallbackImage} alt={vendor.name} fill unoptimized sizes="(min-width: 640px) 200px, 100vw" className="object-cover transition duration-300 group-hover:scale-105" />
         </div>
 
         <div className="min-w-0">
-          <h2 className="min-h-7 text-lg font-bold tracking-tight text-slate-950 group-hover:text-blue-700">{vendor.name}</h2>
+          <h2 className="text-xl font-bold tracking-tight text-slate-950 group-hover:text-blue-700 sm:text-2xl">{vendor.name}</h2>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2 py-1 text-sm font-bold text-white">
-              {vendor.rating.toFixed(1)}
-              <StarRoundedIcon className="h-4 w-4" />
-            </span>
-            <span className="text-xs text-slate-600">{Math.round(vendor.rating * 340)} Ratings</span>
-            <span className="inline-flex items-center gap-1 text-xs font-bold text-blue-600">
-              <VerifiedRoundedIcon className="h-5 w-5" />
-              Verified
-            </span>
+            {Number.isFinite(Number(vendor.rating)) && (
+              <span className="inline-flex items-center gap-1 rounded bg-green-700 px-2 py-1 text-sm font-bold text-white">
+                {Number(vendor.rating).toFixed(1)} <StarRoundedIcon sx={{ fontSize: 18 }} />
+              </span>
+            )}
+            {vendor.ratingCount != null && <span className="text-sm text-slate-500">{vendor.ratingCount} Ratings</span>}
+            {vendor.categoryTitle && <span className="rounded bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">{vendor.categoryTitle}</span>}
           </div>
 
-          <div className="mt-3 flex items-center gap-2 text-sm text-slate-900">
-            <LocationOnOutlinedIcon className="h-5 w-5 text-slate-700" />
-            <span>{vendor.city}, {vendor.state}</span>
-          </div>
+          {location && <div className="mt-3 flex items-start gap-2 text-sm text-slate-900 sm:text-base"><LocationOnOutlinedIcon sx={{ fontSize: 20 }} /><span>{location}</span></div>}
+          {details.length > 0 && <p className="mt-2 text-sm leading-6 text-slate-700">{details.map((detail, index) => <span key={`${detail}-${index}`}>{index > 0 && <span className="mx-2 text-slate-300">?</span>}{detail}</span>)}</p>}
+          {services.length > 0 && <p className="mt-1 text-sm leading-6 text-slate-600"><span className="font-semibold text-slate-800">Services:</span> {services.join(", ")}</p>}
 
           <div className="pointer-events-auto relative z-20 mt-5 flex flex-wrap gap-2">
-            <Link href={`tel:${phoneNumber}`} className="inline-flex h-9 min-w-[150px] items-center justify-center gap-2 rounded-md bg-green-600 px-3 text-xs font-bold text-white hover:bg-green-700">
-              <PhoneRoundedIcon className="h-4 w-4" />
-              {phoneNumber}
-            </Link>
-            <Link href={{ pathname: "/lead-generation", query: { vendor: detailSlug } }} className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 text-xs font-bold text-slate-950 hover:bg-slate-50">
-              <WhatsAppIcon className="h-5 w-5 text-green-600" />
-              WhatsApp
-            </Link>
-            <Link href={{ pathname: "/lead-generation", query: { vendor: detailSlug } }} className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800">
-              <ChatRoundedIcon className="h-4 w-4" />
-              Send Enquiry
-            </Link>
+            {vendor.phone && <a href={`tel:${vendor.phone}`} className="inline-flex h-10 min-w-[160px] items-center justify-center gap-2 rounded-md bg-green-700 px-4 text-sm font-bold text-white hover:bg-green-800"><PhoneRoundedIcon sx={{ fontSize: 19 }} />Call {vendor.phone}</a>}
+            <Link href={{ pathname: "/lead-generation", query: { vendor: detailSlug } }} className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-blue-700 px-4 text-sm font-bold text-white hover:bg-blue-800"><ChatRoundedIcon sx={{ fontSize: 19 }} />Send Enquiry</Link>
           </div>
         </div>
       </div>
