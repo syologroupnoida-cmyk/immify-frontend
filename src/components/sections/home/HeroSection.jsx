@@ -89,7 +89,7 @@ export default function HeroSection() {
       const query = {};
       if (service) query.category = categoryKey(service);
       if (destination.trim()) query.location = getLocationSearchTerm(destination);
-      await router.push({ pathname: "/marketplace", query });
+      await router.push({ pathname: "/marketplace/vendors", query });
     } finally {
       setSearching(false);
     }
@@ -137,7 +137,7 @@ export default function HeroSection() {
               <LocationPicker value={destination} onChange={setDestination} />
             </div>
           </div>
-          <button type="submit" className={styles.searchButton} disabled={searching}><SearchRounded aria-hidden="true" />{searching ? "Searching..." : "Search Services"}</button>
+          <button type="submit" className={styles.searchButton} disabled={searching}><SearchRounded aria-hidden="true" />{searching ? "Searching..." : "Search Providers"}</button>
         </form>
         <nav aria-label="Popular service categories" className={styles.shortcuts}>
           {shortcuts.map(({ label, href, icon: Icon }) => <Link key={href} href={href} className={styles.shortcut}><span className={styles.shortcutIcon}><Icon aria-hidden="true" /></span><span>{label}</span><ArrowForwardRounded className={styles.shortcutArrow} aria-hidden="true" /></Link>)}

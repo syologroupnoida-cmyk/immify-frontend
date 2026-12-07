@@ -1,4 +1,7 @@
 import Link from "next/link";
+import Image from "next/image";
+import { useState } from "react";
+import campusFallback from "@/images/university-fallback-campus.png";
 import LeadGenerationButton from "@/components/common/LeadGenerationButton";
 import { destinations, universities } from "./mbbsData";
 
@@ -6,7 +9,7 @@ export default function MbbsTrustedPartnersSection() {
   return (
     <section className="bg-gradient-to-br from-[#0d3f87] via-[#0759ac] to-[#0a74d7] px-4 py-14 text-white sm:px-6 lg:px-8">
       <div className="mx-auto max-w-7xl">
-        <h2 className="text-center text-3xl font-bold leading-tight sm:text-4xl">
+        <h2 className="text-center text-xl font-bold leading-tight sm:text-2xl">
           Our Trusted Exclusive <span className="text-yellow-300">MBBS Abroad Partners</span>
         </h2>
 
@@ -40,16 +43,7 @@ export default function MbbsTrustedPartnersSection() {
           {universities.map((university) => (
             <article key={university.name} className="rounded-2xl bg-white p-5 text-slate-900 shadow-[0_14px_34px_rgba(2,6,23,0.18)]">
               <div className="flex gap-4">
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 p-2">
-                  <img
-                    src={university.logo}
-                    alt={university.name}
-                    className="h-full w-full object-contain"
-                    onError={(event) => {
-                      event.currentTarget.src = "/images/services/service-dummy.svg";
-                    }}
-                  />
-                </div>
+                <PartnerImage university={university} />
                 <div className="min-w-0">
                   <h3 className="text-base font-bold leading-snug text-slate-900">{university.name}</h3>
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -93,4 +87,11 @@ export default function MbbsTrustedPartnersSection() {
       </div>
     </section>
   );
+}
+
+function PartnerImage({ university }) {
+  const [failed, setFailed] = useState(false);
+  return <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-slate-100">
+    <Image src={failed ? campusFallback : university.logo} alt="" fill unoptimized sizes="48px" className="object-cover" onError={() => setFailed(true)} />
+  </div>;
 }

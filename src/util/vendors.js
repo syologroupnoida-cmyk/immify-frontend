@@ -1,7 +1,7 @@
 import MainApi from "@/util/MainApi";
 import { normalizeServiceListing } from "@/util/serviceListings";
 
-export const vendorFallbackImage = "/images/vendor-dummy-consultancy.png";
+export const vendorFallbackImage = "/images/vendor-placeholder.svg";
 
 function findVendors(value) {
   if (Array.isArray(value)) return value;
@@ -120,6 +120,8 @@ export function normalizeVendor(item) {
     country,
     image,
     rating: Number.isFinite(rating) ? rating : 4.8,
+    ratingCount: item.ratingCount ?? item.reviewCount ?? item.totalRatings ?? profile.ratingCount ?? null,
+    address: (typeof location === "string" ? location : location.addressLine || location.street || location.address) || item.addressLine || profile.addressLine || "",
     experience,
     specialty,
     services: getUniqueValues(services.length ? services : [specialty, categoryTitle]).slice(0, 8),

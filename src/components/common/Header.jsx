@@ -26,6 +26,7 @@ import {
 } from "@/components/sections/universities/universityData";
 import LogoutButton from "@/components/common/LogoutButton";
 import DestinationMenu from "@/components/common/DestinationMenu";
+import SocialLinks from "@/components/common/SocialLinks";
 import { getDashboardPath, getVendorType, normalizeRole } from "@/util/authRouting";
 import { readStoredUserFromStorage } from "@/util/profileHelpers";
 import { SERVICE_FILTER_EVENT, serviceListingCategories } from "@/util/serviceListings";
@@ -212,6 +213,7 @@ export default function Header() {
               ))}
             </span>
           </Link>
+          <SocialLinks compact />
           <Link href="/lead-generation" className="hidden shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-white/85 transition hover:text-white sm:inline-flex" aria-label="Get Free Quote">
             <ForumOutlined sx={{ fontSize: 14 }} />
             <span>Get Free Quote</span>
@@ -363,6 +365,8 @@ export default function Header() {
               type="button"
               onClick={() => setUserOpen((s) => !s)}
               aria-label={authenticatedUser ? "Open profile menu" : "Open sign in menu"}
+              aria-expanded={userOpen}
+              aria-haspopup="true"
               className={authenticatedUser
                 ? "inline-flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-[#0875d1] bg-white p-0 text-[#0875d1] shadow-sm transition hover:border-blue-700 hover:shadow-md"
                 : "inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-2 text-sm text-white transition hover:bg-white/15"}
@@ -375,10 +379,12 @@ export default function Header() {
             </button>
 
             {userOpen && authenticatedUser && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-lg border border-[#0875d1] bg-white text-slate-900 shadow-xl">
-                <div className="border-b border-blue-100 bg-blue-50 px-4 py-3">
-                  <p className="truncate text-sm font-semibold text-slate-900">{authenticatedUser.fullName}</p>
-                </div>
+              <div className="absolute right-0 top-full z-50 mt-3 w-56 rounded-lg bg-white text-slate-900 shadow-xl">
+                <span aria-hidden="true" className="absolute -top-1.5 right-4 h-3 w-3 rotate-45 bg-white" />
+                <Link href={authenticatedUser.profilePath} onClick={() => setUserOpen(false)} className="relative block rounded-t-lg border-b border-slate-100 px-4 py-3 hover:bg-slate-50">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{authenticatedUser.fullName}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">View profile</span>
+                </Link>
                 <Link href={authenticatedUser.dashboardPath} onClick={() => setUserOpen(false)} className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm font-medium text-slate-900 transition hover:bg-slate-100">
                   <DashboardOutlined sx={{ fontSize: 18, color: "#0f172a" }} /> Dashboard
                 </Link>
@@ -390,8 +396,9 @@ export default function Header() {
             )}
 
             {userOpen && !authenticatedUser && (
-              <div className="absolute right-0 top-full z-50 mt-2 w-52 overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl">
-                <Link href="/user/login" onClick={() => setUserOpen(false)} className="flex cursor-pointer items-center gap-2 px-4 py-3 text-sm text-slate-700 transition hover:bg-slate-100">
+              <div className="absolute right-0 top-full z-50 mt-3 w-52 rounded-2xl bg-white text-slate-900 shadow-xl">
+                <span aria-hidden="true" className="absolute -top-1.5 right-5 h-3 w-3 rotate-45 bg-white" />
+                <Link href="/user/login" onClick={() => setUserOpen(false)} className="relative flex cursor-pointer items-center gap-2 px-4 py-3 text-sm text-slate-700 transition hover:bg-slate-100">
                   <AccountCircleOutlined sx={{ fontSize: 18 }} />
                   Sign In
                 </Link>

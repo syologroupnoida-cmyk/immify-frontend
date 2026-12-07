@@ -2,7 +2,7 @@ import MainApi from '@/util/MainApi';
 
 export const JOB_LISTINGS_ENDPOINT = '/job-listings';
 export const JOB_FILE_UPLOAD_ENDPOINT = '/uploads/file';
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immify.in/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.immifyglobal.com/api/v1';
 
 const FALLBACK_IMAGES = [
   '/images/home/home-hero-work.png',
