@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -11,10 +11,6 @@ import {
   IconButton,
   Alert,
   CircularProgress,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
 } from '@mui/material';
 import {
   EmailOutlined,
@@ -33,6 +29,8 @@ import Swal from 'sweetalert2';
 import SiteLogo from '@/images/site-logo.png';
 import SignUpImage from '@/images/agent-sign-up.png';
 import MainApi from '@/util/MainApi';
+import PhoneVerification from '@/components/common/PhoneVerification';
+import EmailVerification from '@/components/common/EmailVerification';
 import { getApiErrorMessage } from '@/util/profileHelpers';
 
 const theme = createTheme({
@@ -59,34 +57,19 @@ const SignUp = () => {
   });
 
   const [errors, setErrors] = useState({});
+  const [phoneVerificationToken, setPhoneVerificationToken] = useState('');
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [captchaCode, setCaptchaCode] = useState('X7K9P4');
-  const [registeredEmail, setRegisteredEmail] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpError, setOtpError] = useState('');
-  const [isOtpOpen, setIsOtpOpen] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-  const [isResendingOtp, setIsResendingOtp] = useState(false);
-  const [resendSeconds, setResendSeconds] = useState(0);
-  const [isRedirecting, setIsRedirecting] = useState(false);
-
-  useEffect(() => {
-    if (!isOtpOpen || resendSeconds <= 0) return undefined;
-
-    const timerId = window.setInterval(() => {
-      setResendSeconds((seconds) => Math.max(seconds - 1, 0));
-    }, 1000);
-
-    return () => window.clearInterval(timerId);
-  }, [isOtpOpen, resendSeconds]);
-
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'email' && value !== formData.email) setEmailVerificationToken('');
 
     if (name === 'phone') {
+      setPhoneVerificationToken('');
       // Allow only numbers and maximum 10 digits
       const onlyNums = value.replace(/[^0-9]/g, '').slice(0, 10);
       setFormData((prev) => ({
@@ -132,6 +115,7 @@ const SignUp = () => {
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Enter a valid email';
     }
+    if (!emailVerificationToken && !newErrors.email) newErrors.email = 'Please verify your email';
     if (!formData.phone.trim()) {
       newErrors.phone = 'Phone Number is required';
     } else if (formData.phone.length !== 10) {
@@ -174,88 +158,20 @@ const SignUp = () => {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email,
+        emailVerificationToken,
         phone: formData.phone.trim(),
+        ...(phoneVerificationToken ? { phoneVerificationToken } : {}),
         password: formData.password,
         role: 'VENDOR',
         vendorType: 'CONSULTANCY',
       }, { skipAuth: true });
 
-      await Swal.fire({
-        icon: 'success',
-        title: 'OTP sent',
-        text: `OTP sent to ${email}. Please verify your email.`,
-        timer: 1800,
-        showConfirmButton: false,
-        confirmButtonColor: '#1a56db',
-      });
-      setRegisteredEmail(email);
-      setOtp('');
-      setOtpError('');
-      setResendSeconds(300);
-      setIsOtpOpen(true);
+      await Swal.fire({ icon: 'success', title: 'Account created', text: 'Please login to continue.', confirmButtonText: 'Login', confirmButtonColor: '#1a56db' });
+      await router.push('/agent/login');
     } catch (error) {
       setSubmitError(getApiErrorMessage(error, 'Sign up failed. Please try again.'));
     } finally {
       setIsSubmitting(false);
-    }
-  };
-
-  const handleVerifyOtp = async () => {
-    if (!registeredEmail) {
-      setOtpError('Email address is missing. Please sign up again.');
-      return;
-    }
-
-    if (!/^\d{6}$/.test(otp.trim())) {
-      setOtpError('Enter the 6 digit OTP sent to your email.');
-      return;
-    }
-
-    setIsVerifyingOtp(true);
-    setOtpError('');
-
-    try {
-      await MainApi.post('/auth/verify-email', {
-        email: registeredEmail,
-        otp: otp.trim(),
-      }, { skipAuth: true });
-
-      setIsRedirecting(true);
-      await router.push('/agent/login');
-    } catch (error) {
-      setOtpError(getApiErrorMessage(error, 'OTP verification failed. Please try again.'));
-      setIsVerifyingOtp(false);
-    }
-  };
-
-  const handleResendOtp = async () => {
-    if (!registeredEmail || resendSeconds > 0) return;
-
-    setIsResendingOtp(true);
-    setOtpError('');
-
-    try {
-      await MainApi.post('/auth/resend-otp', {
-        email: registeredEmail,
-      }, { skipAuth: true });
-
-      setOtp('');
-      setResendSeconds(300);
-      await Swal.fire({
-        icon: 'success',
-        title: 'OTP resent',
-        text: `A new OTP has been sent to ${registeredEmail}.`,
-        timer: 1500,
-        showConfirmButton: false,
-        didOpen: () => {
-          const container = Swal.getContainer();
-          if (container) container.style.zIndex = '2000';
-        },
-      });
-    } catch (error) {
-      setOtpError(getApiErrorMessage(error, 'Failed to resend OTP. Please try again.'));
-    } finally {
-      setIsResendingOtp(false);
     }
   };
 
@@ -458,6 +374,8 @@ const SignUp = () => {
                   size="small"
                   disabled={isSubmitting}
                   error={!!errors.email}
+                  helperText={errors.email}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><EmailVerification key={formData.email} email={formData.email} token={emailVerificationToken} onVerified={setEmailVerificationToken} disabled={isSubmitting} /></InputAdornment> } }}
                 />
                 <TextField
                   fullWidth
@@ -469,6 +387,7 @@ const SignUp = () => {
                   disabled={isSubmitting}
                   error={!!errors.phone}
                   helperText={errors.phone}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><PhoneVerification phone={formData.phone} token={phoneVerificationToken} onVerified={setPhoneVerificationToken} disabled={isSubmitting} /></InputAdornment> } }}
 
                 />
               </Box>
@@ -653,100 +572,7 @@ const SignUp = () => {
         </Paper>
       </Box>
 
-      <Dialog open={isOtpOpen} maxWidth="xs" fullWidth>
-        <DialogTitle
-          sx={{
-            bgcolor: '#0b2a6f',
-            color: '#fff',
-            fontWeight: 700,
-            py: 1,
-            px: 2.5,
-          }}
-        >
-          Verify Agent Email
-        </DialogTitle>
-        <DialogContent sx={{ position: 'relative', pt: 2, pb: 0.75, minHeight: 170 }}>
-          {(isVerifyingOtp || isRedirecting) && (
-            <Box
-              sx={{
-                position: 'absolute',
-                inset: 0,
-                zIndex: 2,
-                bgcolor: 'rgba(255,255,255,0.88)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 1.5,
-              }}
-            >
-              <CircularProgress sx={{ color: '#0b2a6f' }} />
-              <Typography fontWeight={700} color="#0b2a6f">
-                {isRedirecting ? 'Redirecting to login...' : 'Verifying OTP...'}
-              </Typography>
-            </Box>
-          )}
 
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 2, mb: 1.5 }}>
-            Enter the 6 digit OTP sent to {registeredEmail}.
-          </Typography>
-
-          {otpError && (
-            <Alert severity="error" sx={{ mb: 2 }}>
-              {otpError}
-            </Alert>
-          )}
-
-          <TextField
-            fullWidth
-            autoFocus
-            label="OTP"
-            value={otp}
-            onChange={(event) => {
-              setOtp(event.target.value.replace(/[^0-9]/g, '').slice(0, 6));
-              if (otpError) setOtpError('');
-            }}
-            size="small"
-            disabled={isVerifyingOtp || isRedirecting}
-          />
-
-          <Box sx={{ mt: 1.25, textAlign: 'center' }}>
-            {resendSeconds > 0 ? (
-              <Typography variant="body2" color="text.secondary">
-                Resend OTP in {Math.floor(resendSeconds / 60)}:
-                {String(resendSeconds % 60).padStart(2, '0')}
-              </Typography>
-            ) : (
-              <Button
-                variant="text"
-                onClick={handleResendOtp}
-                disabled={isResendingOtp || isVerifyingOtp || isRedirecting}
-                sx={{ textTransform: 'none', fontWeight: 700, color: '#0b2a6f' }}
-              >
-                {isResendingOtp ? 'Resending...' : 'Resend OTP'}
-              </Button>
-            )}
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pt: 0, pb: 2 }}>
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={handleVerifyOtp}
-            disabled={isVerifyingOtp || isRedirecting || otp.length !== 6}
-            sx={{
-              height: 42,
-              borderRadius: 2,
-              textTransform: 'none',
-              fontWeight: 700,
-              bgcolor: '#0b2a6f',
-              '&:hover': { bgcolor: '#082159' },
-            }}
-          >
-            Verify OTP
-          </Button>
-        </DialogActions>
-      </Dialog>
     </ThemeProvider>
   );
 };

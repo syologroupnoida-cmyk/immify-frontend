@@ -24,6 +24,8 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Image from 'next/image';
 import SiteLogo from '@/images/site-logo.png';
 import SignUpImage from '@/images/admin-login-img.png';
+import PhoneVerification from '@/components/common/PhoneVerification';
+import EmailVerification from '@/components/common/EmailVerification';
 
 const theme = createTheme({
   palette: {
@@ -47,13 +49,17 @@ export default function SignUp() {
     captcha: '',
   });
   const [errors, setErrors] = useState({});
+  const [phoneVerificationToken, setPhoneVerificationToken] = useState('');
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [captchaCode, setCaptchaCode] = useState('X7K9P4');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'email' && value !== formData.email) setEmailVerificationToken('');
     const nextValue = name === 'phone' ? value.replace(/[^0-9]/g, '').slice(0, 10) : value;
+    if (name === 'phone' && nextValue !== formData.phone) setPhoneVerificationToken('');
 
     setFormData((prev) => ({
       ...prev,
@@ -234,6 +240,7 @@ export default function SignUp() {
                   onChange={handleChange}
                   size="small"
                   error={!!errors.email}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><EmailVerification key={formData.email} email={formData.email} token={emailVerificationToken} onVerified={setEmailVerificationToken} /></InputAdornment> } }}
                   helperText={errors.email}
                 />
                 <TextField
@@ -245,6 +252,7 @@ export default function SignUp() {
                   size="small"
                   error={!!errors.phone}
                   helperText={errors.phone}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><PhoneVerification phone={formData.phone} token={phoneVerificationToken} onVerified={setPhoneVerificationToken} /></InputAdornment> } }}
 
                 />
               </Box>

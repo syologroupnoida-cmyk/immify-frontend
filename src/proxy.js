@@ -21,6 +21,8 @@ const KYC_DASHBOARD_COMPLETE_STATUSES = new Set([
   'true',
 ]);
 
+const KYC_FORM_STEPS = new Set(['services', 'company-details', 'documents', 'additional-details', 'review']);
+
 function normalizeRole(role) {
   return String(role || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
 }
@@ -44,8 +46,10 @@ function isVendorRequest(role, vendorType) {
 function isKycCompleteForDashboard(request) {
   const kycFlag = String(request.cookies.get('tripz_kyc')?.value || '').trim().toLowerCase();
   const kycStatus = String(request.cookies.get('tripz_kyc_status')?.value || '').trim().toLowerCase();
+  const nextStep = String(request.cookies.get('tripz_next_step')?.value || '').trim().toLowerCase();
 
-  return kycFlag === 'true' || KYC_DASHBOARD_COMPLETE_STATUSES.has(kycStatus);
+  const isPartner = normalizeRole(request.cookies.get('tripz_role')?.value) === 'partner' || normalizeVendorType(request.cookies.get('tripz_vendor_type')?.value) === 'PROPERTY_OWNER';
+  return kycFlag === 'true' || KYC_DASHBOARD_COMPLETE_STATUSES.has(kycStatus) || (kycStatus === 'submitted' && nextStep === 'awaiting_approval') || (isPartner && ['submitted', 'pending', 'pending_admin_review', 'under_review', 'rejected'].includes(kycStatus.replace(/[\s-]+/g, '_')));
 }
 
 function getDashboardPath(role) {
@@ -133,10 +137,15 @@ export function proxy(request) {
     return NextResponse.redirect(loginUrl);
   }
 
+  if (pathname === '/admin/contact-enquiries' && role !== 'superadmin' && role !== 'super_admin') {
+    return redirectTo(dashboardPath, request);
+  }
+
   if (
     pathname === '/kyc' &&
     isVendorRequest(role, vendorType) &&
-    isKycCompleteForDashboard(request)
+    isKycCompleteForDashboard(request) &&
+    !(['/dashboard/partner', '/dashboard/agent'].includes(dashboardPath) && (request.nextUrl.searchParams.get('edit') === '1' || KYC_FORM_STEPS.has(request.nextUrl.searchParams.get('step'))))
   ) {
     return redirectTo(dashboardPath, request);
   }
@@ -166,6 +175,7 @@ export const config = {
     '/admin/add-subscription-plan',
     '/admin/credit-packs',
     '/admin/add-credit',
+    '/admin/contact-enquiries',
     '/agent/credit-packs',
     '/agent/wallet',
     '/admin/theme-setting',

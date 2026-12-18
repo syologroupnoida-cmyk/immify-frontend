@@ -418,6 +418,14 @@ export function getPostLoginPath(role, payload = {}, user = {}) {
     const kycStatus = normalizeKycValue(getKycStatus(payload, user));
     const vendorType = getVendorType(user) || getVendorType(payload);
 
+    if (isVendorRole(role, vendorType) && isAwaitingApproval(payload, user)) {
+        return getDashboardPath(role, user || payload);
+    }
+
+    if ((normalizeRole(role) === 'partner' || vendorType === 'PROPERTY_OWNER') && ['submitted', 'pending', 'pending_admin_review', 'under_review', 'rejected'].includes(kycStatus)) {
+        return getDashboardPath(role, user || payload);
+    }
+
     if (KYC_COMPLETE_STATUSES.includes(kycStatus)) {
         return getDashboardPath(role, user || payload);
     }
