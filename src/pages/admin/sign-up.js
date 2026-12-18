@@ -1,14 +1,7 @@
-import React from 'react';
-import SignUpForm from '@/auth/admin/SignUp';
-
-function sign_up() {
-    return (
-        <div>
-            <SignUpForm />
-        </div>
-    )
+export async function getServerSideProps() {
+    return { redirect: { destination: '/admin/login', permanent: false } };
 }
 
-sign_up.disableDefaultLayout = true;
-
-export default sign_up;
+export default function RedirectPage() {
+    return null;
+}

@@ -1,14 +1,7 @@
-import React from 'react';
-import SignUp from '@/auth/partner/SignUp';
-
-function sign_up() {
-    return (
-        <div>
-            <SignUp />
-        </div>
-    )
+export async function getServerSideProps() {
+    return { redirect: { destination: '/agent/sign-up', permanent: false } };
 }
 
-sign_up.disableDefaultLayout = true;
-
-export default sign_up;
+export default function RedirectPage() {
+    return null;
+}

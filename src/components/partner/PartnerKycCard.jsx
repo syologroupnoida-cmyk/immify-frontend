@@ -41,14 +41,20 @@ export default function PartnerKycCard({ user }) {
             if (!active) return;
             if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to load KYC details.');
             const data = response?.data?.data || response?.data || {};
-            setDetails(data.kyc || data.vendorProfile?.kyc || data);
+            const kyc = data.kyc || data.vendorProfile?.kyc || data;
+            setDetails({
+                ...kyc,
+                kycStatus: data.kycStatus || kyc.kycStatus,
+                documents: data.documents || kyc.documents || [],
+            });
         }).catch(() => { if (active) setError(true); });
         return () => { active = false; };
     }, []);
 
     const status = getKycStatus({ kyc: details }) || getKycStatus({}, user) || details?.status || 'Unknown';
     const label = String(status).replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase());
-    const fields = details ? collectFields(details) : [];
+    const { documents = [], ...kycDetails } = details || {};
+    const fields = details ? collectFields(kycDetails) : [];
 
     return <>
         <Box sx={{ mb: 2, p: { xs: 2, sm: 2.5 }, bgcolor: '#fff', border: '1px solid #e6eaf0', borderRadius: 2, boxShadow: '0 10px 24px rgba(31,45,61,0.06)' }}>
@@ -57,6 +63,21 @@ export default function PartnerKycCard({ user }) {
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, ml: 'auto' }}><Button size="small" variant="outlined" onClick={() => setOpen(true)} sx={{ minHeight: 26, height: 26, px: 1.25, py: 0, lineHeight: 1, textTransform: 'none' }}>View details</Button><Button size="small" component={Link} href="/kyc?edit=1" variant="contained" sx={{ minHeight: 26, height: 26, px: 1.25, py: 0, lineHeight: 1, bgcolor: '#1f2a77', textTransform: 'none' }}>Re-KYC</Button></Box>
             </Stack>
         </Box>
-        <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm"><DialogTitle>KYC details</DialogTitle><DialogContent dividers><Typography variant="body2" sx={{ mb: 2 }}>Status: <strong>{label}</strong></Typography>{error && <Alert severity="warning" sx={{ mb: 2 }}>KYC details could not be loaded. Please try again later.</Alert>}<Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>{fields.map(([name, value, isImage]) => <Box key={name} sx={{ minWidth: 0 }}><Typography variant="caption" color="text.secondary">{name}</Typography>{isImage ? <Box component="img" src={value} alt={name} sx={{ display: 'block', maxWidth: '100%', maxHeight: 180, mt: 0.5, objectFit: 'contain', borderRadius: 1 }} /> : <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>}</Box>)}</Box>{!error && !details && <Typography variant="body2">Loading details...</Typography>}{!error && details && fields.length === 0 && <Typography variant="body2">No KYC details available.</Typography>}</DialogContent><DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions></Dialog>
+        <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm"><DialogTitle>KYC details</DialogTitle><DialogContent dividers><Typography variant="body2" sx={{ mb: 2 }}>Status: <strong>{label}</strong></Typography>{error && <Alert severity="warning" sx={{ mb: 2 }}>KYC details could not be loaded. Please try again later.</Alert>}<Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>{fields.map(([name, value, isImage]) => <Box key={name} sx={{ minWidth: 0 }}><Typography variant="caption" color="text.secondary">{name}</Typography>{isImage ? <Box component="img" src={value} alt={name} sx={{ display: 'block', maxWidth: '100%', maxHeight: 180, mt: 0.5, objectFit: 'contain', borderRadius: 1 }} /> : <Typography variant="body2" sx={{ overflowWrap: 'anywhere' }}>{value}</Typography>}</Box>)}</Box>
+            {Array.isArray(documents) && documents.length > 0 && <Box sx={{ mt: 3 }}>
+                <Typography fontWeight={700} sx={{ mb: 1.5 }}>Documents</Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+                    {documents.map((document, index) => {
+                        const type = String(document?.type || 'Document').toUpperCase();
+                        const name = type === 'AADHAR' || type === 'AADHAAR' ? 'Aadhaar' : type;
+                        return <Box key={document?.id || `${type}-${index}`} sx={{ minWidth: 0, p: 1.5, border: '1px solid #e6eaf0', borderRadius: 1 }}>
+                            <Typography fontWeight={600} variant="body2">{name}</Typography>
+                            <Typography variant="body2" sx={{ mt: 0.5, overflowWrap: 'anywhere' }}>Number: {document?.documentNumber || 'Not provided'}</Typography>
+                            {document?.documentUrl ? <Box component="img" src={document.documentUrl} alt={`${name} document`} sx={{ display: 'block', width: 64, height: 48, maxWidth: '100%', mt: 1, objectFit: 'contain', borderRadius: 1 }} /> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>No image uploaded</Typography>}
+                        </Box>;
+                    })}
+                </Box>
+            </Box>}
+            {!error && !details && <Typography variant="body2">Loading details...</Typography>}{!error && details && fields.length === 0 && !documents.length && <Typography variant="body2">No KYC details available.</Typography>}</DialogContent><DialogActions><Button onClick={() => setOpen(false)}>Close</Button></DialogActions></Dialog>
     </>;
 }

@@ -1,3 +1,4 @@
+import AuthBackHome from '@/components/common/AuthBackHome';
 import React, { useState } from 'react';
 import {
   Box,
@@ -312,14 +313,17 @@ const SignUp = () => {
           {/* ========== RIGHT SIDE (SIGN UP FORM) ========== */}
           <Box
             sx={{
+              position: 'relative',
               flex: 1,
               p: { xs: 3, sm: 5, md: 6 },
+              pt: { xs: 8, sm: 9 },
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'center',
               bgcolor: 'white',
             }}
           >
+            <AuthBackHome />
             <Box sx={{ width: '100%', textAlign: 'center', mb: 5 }}>
               <Typography
                 variant="h5"

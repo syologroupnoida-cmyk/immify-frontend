@@ -35,7 +35,7 @@ import Image from 'next/image';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
 import { mapKycDocuments, resolveKycDetails } from '@/util/kycDocuments.mjs';
-import { getLoginPath, getVendorType, normalizeRole } from '@/util/authRouting';
+import { getDashboardPath, getVendorType, normalizeRole } from '@/util/authRouting';
 import SiteLogo from '@/images/site-logo.png';
 import SliderImage1 from '@/images/immify_kyc_step_1_no_logo.png';
 import SliderImage2 from '@/images/immify_kyc_step_2_no_logo.png';
@@ -188,8 +188,8 @@ function readStoredJson(key) {
     }
 }
 
-function getPostKycLoginPath() {
-    if (typeof window === 'undefined') return '/agent/login';
+function getPostKycDashboardPath() {
+    if (typeof window === 'undefined') return '/dashboard/agent';
 
     const authData = readStoredJson('authData') || {};
     const storedUser = readStoredJson('userData') || readStoredJson('UserData') || {};
@@ -198,7 +198,7 @@ function getPostKycLoginPath() {
     const role = normalizeRole(window.localStorage.getItem('userRole') || user?.role || authData?.data?.user?.role || authData?.role);
     const vendorType = getVendorType(user) || getVendorType(authData);
 
-    return getLoginPath(role, { ...authData, ...user, vendorType }) || '/agent/login';
+    return getDashboardPath(role, { ...authData, ...user, vendorType });
 }
 
 function getFirstArray(...values) {
@@ -1877,7 +1877,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                         Back
                     </Button>
                     <Box>
-                        {isKycEdit && <Button onClick={() => router.replace(getPostKycLoginPath().startsWith('/partner/') ? '/dashboard/partner' : '/dashboard/agent')} sx={{ mr: 1, textTransform: 'none' }}>Cancel</Button>}
+                        {isKycEdit && <Button onClick={() => router.replace(getPostKycDashboardPath())} sx={{ mr: 1, textTransform: 'none' }}>Cancel</Button>}
                         {activeStep === steps.length - 1 ? (
                             <Button
                                 variant="contained"
