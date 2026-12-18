@@ -15,8 +15,8 @@ const linkGroups = [
   {
     title: "Get started",
     links: [
-      { label: "Become a partner", href: "/partner/sign-up" },
-      { label: "Partner login", href: "/partner/login" },
+      { label: "Become an agent", href: "/agent/sign-up" },
+      { label: "Agent login", href: "/agent/login" },
       { label: "Contact us", href: "/contact" },
     ],
   },

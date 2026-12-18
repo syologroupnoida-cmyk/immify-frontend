@@ -193,7 +193,7 @@ export function getLoginRoute(role) {
         case 'agent':
             return '/agent/login';
         case 'partner':
-            return '/partner/login';
+            return '/agent/login';
         case 'customer':
         case 'client':
         case 'user':
@@ -208,7 +208,7 @@ export function getLoginPath(role = '', payload = {}) {
     const normalizedRole = normalizeRole(role);
 
     if (vendorType === 'PROPERTY_OWNER' || normalizedRole === 'partner') {
-        return '/partner/login';
+        return '/agent/login';
     }
 
     if (vendorType === 'TRAVEL_AGENT' || vendorType === 'CONSULTANCY' || normalizedRole === 'agent' || normalizedRole === 'vendor') {
@@ -232,11 +232,11 @@ export function getSignUpRoute(role) {
     switch (normalizedRole) {
         case 'admin':
         case 'superadmin':
-            return '/admin/sign-up';
+            return '/admin/login';
         case 'agent':
             return '/agent/sign-up';
         case 'partner':
-            return '/partner/sign-up';
+            return '/agent/sign-up';
         case 'customer':
         case 'client':
         case 'user':

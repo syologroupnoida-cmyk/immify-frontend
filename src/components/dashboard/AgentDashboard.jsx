@@ -48,7 +48,6 @@ import {
     BarChart as ChartIcon,
     Assessment as AssessmentIcon,
     LocalOffer as LocalOfferIcon,
-    Help as HelpIcon,
     AccountBalanceWallet as WalletIcon,
     Campaign as CampaignIcon,
     Work as WorkIcon,
@@ -682,9 +681,6 @@ const DashboardLayout = ({ children }) => {
                         />
                         <Button href="/agent/pricing" startIcon={<MoneyIcon />} variant="contained" size="small" sx={{ minHeight: 0, height: 28, alignSelf: 'center', display: 'inline-flex', alignItems: 'center', px: 1.25, py: 0, bgcolor: '#3446f1', borderRadius: 8, whiteSpace: 'nowrap', textTransform: 'none', fontSize: 12, fontWeight: 700, '& .MuiButton-startIcon': { mr: 0.5, '& .MuiSvgIcon-root': { fontSize: 17 } }, '&:hover': { bgcolor: '#2636d9' } }}>
                             Pricing
-                        </Button>
-                        <Button startIcon={<HelpIcon />} variant="outlined" size="small" sx={{ minHeight: 0, height: 28, alignSelf: 'center', display: 'inline-flex', alignItems: 'center', px: 1.25, py: 0, borderColor: '#ef4444', color: '#ef4444', whiteSpace: 'nowrap', textTransform: 'none', fontSize: 12, fontWeight: 600, '& .MuiButton-startIcon': { mr: 0.5, '& .MuiSvgIcon-root': { fontSize: 17 } } }}>
-                            Help & Support
                         </Button>
                         <NotificationBell />
                         <IconButton onClick={handleProfileMenuOpen} sx={{ p: 0 }}>

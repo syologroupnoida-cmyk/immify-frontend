@@ -1,14 +1,7 @@
-import React from 'react';
-import Login from '@/auth/partner/Login';
-
-function login() {
-    return (
-        <div>
-            <Login />
-        </div>
-    )
+export async function getServerSideProps() {
+    return { redirect: { destination: '/agent/login', permanent: false } };
 }
 
-login.disableDefaultLayout = true;
-
-export default login
+export default function RedirectPage() {
+    return null;
+}

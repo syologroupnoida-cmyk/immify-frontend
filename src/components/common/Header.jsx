@@ -39,8 +39,7 @@ function getHeaderUser() {
   if (typeof window === "undefined") return null;
   const authenticated = localStorage.getItem("isAuthenticated") === "true" || Boolean(localStorage.getItem("accessToken"));
   if (!authenticated) return null;
-  const user = readStoredUserFromStorage();
-  if (!user) return null;
+  const user = readStoredUserFromStorage() || {};
   const role = normalizeRole(localStorage.getItem("userRole") || user.role || user.roleName);
   const vendorType = getVendorType(user);
   const firstName = user.firstName || user.first_name || user.name?.split(" ")[0] || "User";
@@ -50,7 +49,7 @@ function getHeaderUser() {
   const profilePath = dashboardPath === "/dashboard/agent" ? "/agent/update-profile"
     : dashboardPath === "/dashboard/partner" ? "/partner/update-profile"
       : dashboardPath === "/dashboard/customer" ? "/user/update-profile" : "/admin/update-profile";
-  return { firstName, fullName: [firstName, lastName].filter(Boolean).join(" "), profileImage, dashboardPath, profilePath };
+  return { firstName, fullName: [firstName, lastName].filter(Boolean).join(" "), profileImage, dashboardPath, profilePath, role };
 }
 
 export default function Header() {
@@ -218,11 +217,15 @@ export default function Header() {
             <ForumOutlined sx={{ fontSize: 14 }} />
             <span>Get Free Quote</span>
           </Link>
-          <span className="hidden text-white/35 sm:inline" aria-hidden="true">|</span>
-          <Link href="/partner" className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-white/85 transition hover:text-white" aria-label="Become a Partner">
-            <HandshakeOutlined sx={{ fontSize: 14 }} />
-            <span>Become a Partner</span>
-          </Link>
+          {!['customer', 'superadmin', 'admin'].includes(authenticatedUser?.role) && (
+            <>
+              <span className="hidden text-white/35 sm:inline" aria-hidden="true">|</span>
+              <Link href="/agent/sign-up" className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-white/85 transition hover:text-white" aria-label="Become an Agent">
+                <HandshakeOutlined sx={{ fontSize: 14 }} />
+                <span>Become an Agent</span>
+              </Link>
+            </>
+          )}
         </div>
       </div>
 

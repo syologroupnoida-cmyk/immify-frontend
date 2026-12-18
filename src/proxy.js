@@ -78,7 +78,7 @@ function getLoginPathFromRequest(request, role) {
   }
 
   if (vendorType === 'PROPERTY_OWNER' || role === 'partner') {
-    return '/partner/login';
+    return '/agent/login';
   }
 
   if (role === 'customer' || role === 'client' || role === 'user') {

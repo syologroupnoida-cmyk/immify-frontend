@@ -55,7 +55,7 @@ function getLogoutRedirectPath() {
     }
 
     if (vendorType === 'PROPERTY_OWNER' || role === 'partner') {
-        return '/partner/login';
+        return '/agent/login';
     }
 
     if (role === 'client' || role === 'customer' || role === 'user') {

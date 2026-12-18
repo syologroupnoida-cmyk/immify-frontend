@@ -16,7 +16,7 @@ const benefits = [
 ];
 
 const steps = [
-  { title: "Create Your Partner Account", description: "Register your business and complete your profile.", icon: PersonAddAltOutlined },
+  { title: "Create Your Agent Account", description: "Register your business and complete your profile.", icon: PersonAddAltOutlined },
   { title: "Showcase Your Services", description: "Add your service details, destinations and areas of expertise.", icon: DescriptionOutlined },
   { title: "Connect & Grow", description: "Manage enquiries and start conversations with prospective clients.", icon: GroupsOutlined },
 ];
@@ -56,10 +56,10 @@ export default function PartnerHome() {
               ].map(({ title, description, icon: Icon }) => <li key={title}><Icon aria-hidden="true" /><div><strong>{title}</strong><span>{description}</span></div></li>)}
             </ul>
             <div className={styles.heroActions}>
-              <Link href="/partner/sign-up" className={styles.primaryButton}>Become a Partner <ArrowForwardRounded aria-hidden="true" /></Link>
+              <Link href="/agent/sign-up" className={styles.primaryButton}>Become an Agent <ArrowForwardRounded aria-hidden="true" /></Link>
               <a href="#how-it-works" className={styles.secondaryButton}><PlayCircleFilledRounded aria-hidden="true" /> How It Works</a>
             </div>
-            <p className={styles.accountHint}>Already a partner? <Link href="/partner/login">Sign in to your account</Link></p>
+            <p className={styles.accountHint}>Already an agent? <Link href="/agent/login">Sign in to your account</Link></p>
           </div>
           <div className={styles.heroVisual}>
             <div className={styles.flightAccent} aria-hidden="true"><FlightTakeoffRounded /></div>
@@ -93,14 +93,14 @@ export default function PartnerHome() {
       <section id="partner-types" aria-labelledby="partner-types-title" className={styles.section}>
         <div className={styles.container}>
           <SectionHeading id="partner-types-title" eyebrow="Find your place" description="For professionals and organisations helping people build a future across borders.">One network. Different expertise.</SectionHeading>
-          <div className={styles.partnerGrid}>{partnerTypes.map(({ title, description, image, alt }) => <Link key={title} href="/partner/sign-up" className={styles.partnerCard}><div className={styles.partnerImage}><Image src={image} alt={alt} fill sizes="(max-width: 559px) 64px, 80px" className={styles.coverImage} /></div><div className={styles.partnerCardCopy}><h3>{title}</h3><p>{description}</p><span className={styles.cardAction}>Join the network <ArrowForwardRounded aria-hidden="true" /></span></div></Link>)}</div>
+          <div className={styles.partnerGrid}>{partnerTypes.map(({ title, description, image, alt }) => <Link key={title} href="/agent/sign-up" className={styles.partnerCard}><div className={styles.partnerImage}><Image src={image} alt={alt} fill sizes="(max-width: 559px) 64px, 80px" className={styles.coverImage} /></div><div className={styles.partnerCardCopy}><h3>{title}</h3><p>{description}</p><span className={styles.cardAction}>Join the network <ArrowForwardRounded aria-hidden="true" /></span></div></Link>)}</div>
         </div>
       </section>
 
       <section aria-labelledby="partner-join-title" className={styles.joinSection}>
         <div className={styles.joinBanner}>
           <div className={styles.joinCopy}><p className={styles.eyebrow}>Your next opportunity</p><h2 id="partner-join-title">Let’s grow your business, together.</h2><p>Bring your expertise to people planning their future across borders.</p></div>
-          <div className={styles.joinActions}><Link href="/partner/sign-up" className={styles.orangeButton}>Become a Partner <ArrowForwardRounded aria-hidden="true" /></Link><Link href="/contact" className={styles.contactLink}>Have a question? Talk to us</Link></div>
+          <div className={styles.joinActions}><Link href="/agent/sign-up" className={styles.orangeButton}>Become an Agent <ArrowForwardRounded aria-hidden="true" /></Link><Link href="/contact" className={styles.contactLink}>Have a question? Talk to us</Link></div>
         </div>
       </section>
     </main>
