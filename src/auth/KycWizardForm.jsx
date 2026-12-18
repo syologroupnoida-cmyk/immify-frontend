@@ -34,6 +34,7 @@ import { styled } from '@mui/material/styles';
 import Image from 'next/image';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
+import { mapKycDocuments, resolveKycDetails } from '@/util/kycDocuments.mjs';
 import { getLoginPath, getVendorType, normalizeRole } from '@/util/authRouting';
 import SiteLogo from '@/images/site-logo.png';
 import SliderImage1 from '@/images/immify_kyc_step_1_no_logo.png';
@@ -200,38 +201,6 @@ function getPostKycLoginPath() {
     return getLoginPath(role, { ...authData, ...user, vendorType }) || '/agent/login';
 }
 
-function withKycSubmittedFlag(path) {
-    return `${path}${path.includes('?') ? '&' : '?'}kycSubmitted=1`;
-}
-
-function clearAuthSession() {
-    if (typeof window === 'undefined') return;
-
-    [
-        'isAuthenticated',
-        'authData',
-        'userData',
-        'UserData',
-        'userRole',
-        'accessToken',
-        'refreshToken',
-        'refreshExpiresAt',
-    ].forEach((key) => window.localStorage.removeItem(key));
-
-    [
-        'tripz_auth',
-        'tripz_role',
-        'tripz_kyc',
-        'tripz_kyc_status',
-        'tripz_vendor_type',
-        'tripz_next_step',
-    ].forEach((name) => {
-        document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
-    });
-
-    window.dispatchEvent(new Event('tripz-auth-change'));
-}
-
 function getFirstArray(...values) {
     return values.find((value) => Array.isArray(value)) || [];
 }
@@ -271,10 +240,14 @@ function normalizeServiceCategories(responseData) {
 }
 
 // Image upload API function
-const uploadImage = async (file, purpose) => {
+const uploadImage = async (file, purpose, name) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('purpose', purpose);
+    if (name) {
+        formData.append('name', name);
+        return MainApi.post('/uploads/file', formData);
+    }
 
     return MainApi.post('/uploads/image', formData);
 };
@@ -381,6 +354,51 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
         gstImageUrl: null,
         gstVerified: false,
     });
+
+    const isKycEdit = searchParams.get('edit') === '1';
+    const [isLoadingKyc, setIsLoadingKyc] = useState(true);
+    useEffect(() => {
+        let active = true;
+        const fill = (kyc) => {
+            if (!active || !kyc || typeof kyc !== 'object') return;
+            const services = kyc.services || kyc.selectedServices;
+            const logoUrl = kyc.companyImageUrl || kyc.profileUrl || kyc.websiteUrl;
+            const documents = mapKycDocuments(kyc.documents);
+            setFormData((previous) => ({
+                ...previous,
+                ...Object.fromEntries(Object.keys(previous).filter((key) => kyc[key] != null && !key.endsWith('Verified') && !key.endsWith('Image')).map((key) => [key, kyc[key]])),
+                companySince: String(kyc.companySince ?? kyc.companySinceYears ?? previous.companySince),
+                teamSize: String(kyc.teamSize ?? previous.teamSize),
+                dailyLeadRequirement: String(kyc.dailyLeadRequirement ?? previous.dailyLeadRequirement),
+                companyImage: logoUrl || previous.companyImage,
+                companyImageUrl: logoUrl || previous.companyImageUrl,
+                profileUrl: logoUrl || previous.profileUrl,
+                selectedServices: Array.isArray(services) ? services.map((service) => typeof service === 'object' ? (service.id || service._id) : service).filter(Boolean).map(String) : previous.selectedServices,
+                destinations: Array.isArray(kyc.destinations) ? kyc.destinations.join(', ') : (kyc.destinations || previous.destinations),
+                aadharNumber: kyc.aadharNumber || kyc.aadhaarNumber || previous.aadharNumber,
+                ...Object.fromEntries(['aadhar', 'pan', 'cin', 'gst'].flatMap((document) => {
+                    const url = kyc[`${document}ImageUrl`] || (document === 'aadhar' ? kyc.aadhaarImageUrl : '') || '';
+                    const verified = kyc[`${document}Verified`] === true || (document === 'aadhar' && kyc.aadhaarVerified === true);
+                    return [[`${document}Image`, url || previous[`${document}Image`]], [`${document}ImageUrl`, url || previous[`${document}ImageUrl`]], [`${document}Verified`, verified]];
+                })),
+                ...documents,
+            }));
+            if (logoUrl) setCompanyImagePreview(logoUrl);
+            setDocumentImagePreviews(Object.fromEntries(['aadhar', 'pan', 'cin', 'gst'].map((document) => [
+                `${document}Image`, Object.hasOwn(documents, `${document}ImageUrl`) ? documents[`${document}ImageUrl`] : (kyc[`${document}ImageUrl`] || (document === 'aadhar' ? kyc.aadhaarImageUrl : '') || null),
+            ])));
+        };
+        const user = readStoredJson('userData') || {};
+        const auth = readStoredJson('authData') || {};
+        fill(user.kyc || user.vendorProfile?.kyc || auth.data?.kyc || auth.kyc);
+        MainApi.get('/vendor/kyc', { suppressAuthRedirect: true }).then((response) => {
+            if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to load KYC details.');
+            fill(resolveKycDetails(response?.data));
+        }).catch((error) => {
+            if (active && (isKycEdit || error?.response?.status !== 404)) Swal.fire({ icon: 'warning', title: 'Could not load latest KYC details', text: 'Check the prefilled information and complete any missing fields.' });
+        }).finally(() => { if (active) setIsLoadingKyc(false); });
+        return () => { active = false; };
+    }, [isKycEdit]);
 
     const [errors, setErrors] = useState({});
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -507,7 +525,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
 
     const validateCINNumber = (value) => {
         const cleaned = value.replace(/\s/g, '').toUpperCase();
-        if (!/^[A-Z]{1}[0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{1}[0-9]{6}[A-Z]{1}$/.test(cleaned)) {
+        if (!/^[A-Z][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(cleaned)) {
             return 'Invalid CIN format';
         }
         return '';
@@ -552,7 +570,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
     };
 
     // Handle file upload with API call
-    const handleFileUpload = async (field, file, purpose) => {
+    const handleFileUpload = async (field, file, purpose, name) => {
         if (!file) return;
 
         setUploadingImage(true);
@@ -568,19 +586,12 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 },
             });
 
-            const response = await uploadImage(file, purpose);
+            const response = await uploadImage(file, purpose, name);
             Swal.close();
-
-            Swal.fire({
-                icon: 'success',
-                title: 'Uploaded Successfully!',
-                text: 'Image has been uploaded successfully.',
-                confirmButtonColor: '#f79f03',
-                timer: 1500,
-                showConfirmButton: false,
-            });
-
-            const imageUrl = response?.data?.url || response?.data?.data?.url || response?.data?.imageUrl || response?.data?.data?.imageUrl || response?.url || response?.imageUrl;
+            const data = response?.data;
+            if (data?.success === false) throw new Error(data.message || 'Upload failed.');
+            const candidates = [data?.data?.data, data?.data, data];
+            const imageUrl = candidates.map((result) => result?.url || result?.fileUrl || result?.file_url || result?.imageUrl || result?.secure_url || result?.location || result?.path).find((url) => typeof url === 'string' && url.trim());
             if (!imageUrl) {
                 throw new Error('Upload completed but image URL was not returned.');
             }
@@ -601,12 +612,15 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                     ...prev,
                     [field]: imageUrl,
                     [`${field}Url`]: imageUrl,
+                    [field.replace('Image', 'Verified')]: false,
                 }));
                 setDocumentImagePreviews(prev => ({
                     ...prev,
                     [field]: imageUrl
                 }));
             }
+
+            Swal.fire({ icon: 'success', title: 'Uploaded Successfully!', text: 'Image has been uploaded successfully.', confirmButtonColor: '#f79f03', timer: 1500, showConfirmButton: false });
 
         } catch (error) {
             Swal.close();
@@ -622,7 +636,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
     };
 
     // Handle file selection
-    const handleFileSelect = (field, file, purpose) => {
+    const handleFileSelect = (field, file, purpose, name) => {
         if (file) {
             if (file.size > maxImageSizeBytes) {
                 Swal.fire({
@@ -641,7 +655,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 };
                 reader.readAsDataURL(file);
             }
-            handleFileUpload(field, file, purpose);
+            handleFileUpload(field, file, purpose, name);
         }
     };
 
@@ -651,6 +665,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
             ...prev,
             [field]: null,
             [`${field}Url`]: null,
+            ...(field !== 'companyImage' ? { [field.replace('Image', 'Verified')]: false } : {}),
             ...(field === 'companyImage' ? { profileUrl: '' } : {}),
         }));
         if (field === 'companyImage') {
@@ -664,8 +679,9 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
     };
 
     // Handle document verification
-    const handleVerify = async (docType, numberField, verifyField, endpoint) => {
+    const handleVerify = async (docType, numberField, imageField, verifyField, endpoint) => {
         const number = formData[numberField];
+        const documentUrl = formData[`${imageField}Url`];
 
         setVerifyErrors(prev => ({ ...prev, [numberField]: '' }));
 
@@ -700,6 +716,11 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
             return;
         }
 
+        if (!documentUrl) {
+            setVerifyErrors(prev => ({ ...prev, [numberField]: `Please upload your ${docType} image first` }));
+            return;
+        }
+
         try {
             Swal.fire({
                 title: 'Verifying...',
@@ -711,7 +732,8 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 },
             });
 
-            const response = await MainApi.post(endpoint, { number: number.trim().toUpperCase() });
+            const response = await MainApi.post(endpoint, { number: number.trim().toUpperCase(), documentUrl });
+            if (response?.data?.success === false) throw new Error(response.data.message || `${docType} verification failed`);
             Swal.close();
 
             await Swal.fire({
@@ -901,22 +923,33 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
             };
 
             const response = await MainApi.post('/vendor/kyc', payload);
+            if (response?.data?.success === false) throw new Error(response.data.message || 'KYC submission failed.');
 
-            const loginPath = withKycSubmittedFlag(getPostKycLoginPath());
-
+            const storedUser = readStoredJson('userData') || {};
+            const authData = readStoredJson('authData') || {};
+            const isPartner = normalizeRole(window.localStorage.getItem('userRole') || storedUser.role) === 'partner' || getVendorType(storedUser) === 'PROPERTY_OWNER' || getVendorType(authData) === 'PROPERTY_OWNER';
             await Swal.fire({
                 icon: 'success',
                 title: 'KYC Submitted Successfully!',
                 text: response?.data?.message || 'Your KYC verification is in process.',
                 confirmButtonColor: '#f79f03',
+                confirmButtonText: 'OK',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
             });
 
             if (onSubmit) {
                 onSubmit(payload);
             }
 
-            clearAuthSession();
-            router.replace(loginPath);
+            const updatedUser = { ...storedUser, kycStatus: 'SUBMITTED', nextStep: 'AWAITING_APPROVAL' };
+            window.localStorage.setItem('userData', JSON.stringify(updatedUser));
+            window.localStorage.setItem('UserData', JSON.stringify(updatedUser));
+            document.cookie = `tripz_kyc=${isPartner ? 'true' : 'false'}; path=/; SameSite=Lax`;
+            document.cookie = 'tripz_kyc_status=SUBMITTED; path=/; SameSite=Lax';
+            document.cookie = 'tripz_next_step=AWAITING_APPROVAL; path=/; SameSite=Lax';
+            window.dispatchEvent(new Event('tripz-auth-change'));
+            router.replace(isPartner ? '/dashboard/partner' : '/dashboard/agent');
 
         } catch (error) {
             await Swal.fire({
@@ -1286,10 +1319,11 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 imageField: 'aadharImage',
                 verifyField: 'aadharVerified',
                 placeholder: 'Enter 12-digit Aadhar number',
-                verifyEndpoint: '/vendor/kyc/verify/aadhaar/initiate',
-                purpose: 'aadhar',
+                verifyEndpoint: '/vendor/kyc/verify/aadhaar',
+                purpose: 'kyc-aadhaar',
+                uploadName: 'aadhaar-card',
                 preview: documentImagePreviews.aadharImage,
-                showUpload: false,
+                showUpload: true,
                 optional: false,
             },
             {
@@ -1304,9 +1338,10 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 verifyField: 'panVerified',
                 placeholder: 'Enter PAN number (e.g., ABCDE1234F)',
                 verifyEndpoint: '/vendor/kyc/verify/pan',
-                purpose: 'pan',
+                purpose: 'kyc-pan',
+                uploadName: 'pan-card',
                 preview: documentImagePreviews.panImage,
-                showUpload: false,
+                showUpload: true,
                 optional: false,
             },
             {
@@ -1321,9 +1356,10 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 verifyField: 'cinVerified',
                 placeholder: 'Enter CIN number',
                 verifyEndpoint: '/vendor/kyc/verify/cin',
-                purpose: 'cin',
+                purpose: 'kyc-cin',
+                uploadName: 'cin-certificate',
                 preview: documentImagePreviews.cinImage,
-                showUpload: false,
+                showUpload: true,
                 optional: true,
             },
             {
@@ -1338,9 +1374,10 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                 verifyField: 'gstVerified',
                 placeholder: 'Enter GST number',
                 verifyEndpoint: '/vendor/kyc/verify/gstin',
-                purpose: 'gst',
+                purpose: 'kyc-gst',
+                uploadName: 'gst-certificate',
                 preview: documentImagePreviews.gstImage,
-                showUpload: false,
+                showUpload: true,
                 optional: true,
             },
         ];
@@ -1393,7 +1430,12 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                             {/* Upload + Verify buttons */}
                             <Box sx={{ minWidth: 0 }}>
                                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems="stretch">
-                                    {doc.showUpload && (
+                                    {doc.preview ? (
+                                        <PreviewImageContainer sx={{ width: 80, height: 40, flexShrink: 0 }}>
+                                            <PreviewImage src={doc.preview} alt={`${doc.label}`} />
+                                            <RemoveImageButton aria-label={`Remove ${doc.label} image`} disabled={uploadingImage} onClick={() => handleRemoveImage(doc.imageField)} sx={{ position: 'absolute', right: 0, top: 0, width: 20, height: 20, p: 0 }}><CloseIcon sx={{ fontSize: 14 }} /></RemoveImageButton>
+                                        </PreviewImageContainer>
+                                    ) : doc.showUpload && (
                                         <Button
                                             variant="outlined"
                                             component="label"
@@ -1418,7 +1460,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                                                 onChange={(e) => {
                                                     const file = e.target.files[0];
                                                     if (file) {
-                                                        handleFileSelect(doc.imageField, file, doc.purpose);
+                                                        handleFileSelect(doc.imageField, file, doc.purpose, doc.uploadName);
                                                     }
                                                     e.target.value = '';
                                                 }}
@@ -1428,25 +1470,14 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
 
                                     <VerifyButton
                                         size="small"
-                                        onClick={() => handleVerify(doc.label, doc.numberField, doc.verifyField, doc.verifyEndpoint)}
-                                        disabled={doc.verified || !doc.number?.trim()}
+                                        onClick={() => handleVerify(doc.label, doc.numberField, doc.imageField, doc.verifyField, doc.verifyEndpoint)}
+                                        disabled={doc.verified || uploadingImage || !doc.number?.trim()}
                                         startIcon={doc.verified ? <VerifiedIcon /> : null}
                                     >
                                         {doc.verified ? 'Verified' : 'Verify'}
                                     </VerifyButton>
                                 </Stack>
 
-                                {doc.image && !doc.verified && (
-                                    <Typography variant="caption" color="textSecondary" sx={{ mt: 0.5, display: 'block' }}>
-                                        Image uploaded – click Verify
-                                    </Typography>
-                                )}
-
-                                {doc.preview && doc.verified && (
-                                    <PreviewImageContainer sx={{ maxWidth: '80px', height: '60px', marginTop: '4px' }}>
-                                        <PreviewImage src={doc.preview} alt={`${doc.label}`} />
-                                    </PreviewImageContainer>
-                                )}
                             </Box>
                         </Box>
                     </Paper>
@@ -1655,13 +1686,20 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                             <Typography variant="caption" color="textSecondary" sx={{ textTransform: 'uppercase' }}>
                                 {doc}
                             </Typography>
-                            <Typography variant="body2">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                                 {formData[`${doc}Verified`] ? (
                                     <Chip size="small" label="Verified" color="success" icon={<VerifiedIcon />} />
                                 ) : (
                                     <Chip size="small" label="Pending" color="warning" />
                                 )}
-                            </Typography>
+                                {documentImagePreviews[`${doc}Image`] || formData[`${doc}ImageUrl`] ? (
+                                    <PreviewImageContainer sx={{ width: 120, height: 80 }}>
+                                        <PreviewImage src={documentImagePreviews[`${doc}Image`] || formData[`${doc}ImageUrl`]} alt={`${doc.toUpperCase()} document`} />
+                                    </PreviewImageContainer>
+                                ) : (
+                                    <Typography variant="caption" color="text.secondary">No image uploaded</Typography>
+                                )}
+                            </Box>
                         </Box>
                     ))}
                 </Box>
@@ -1689,6 +1727,10 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
             }
         }
     }, [isInitialLoad]);
+
+    if (isLoadingKyc) {
+        return <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}><Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading KYC details...</Typography></Stack></Box>;
+    }
 
     return (
         <Box
@@ -1835,6 +1877,7 @@ const KycWizardForm = ({ onSubmit, onCancel }) => {
                         Back
                     </Button>
                     <Box>
+                        {isKycEdit && <Button onClick={() => router.replace(getPostKycLoginPath().startsWith('/partner/') ? '/dashboard/partner' : '/dashboard/agent')} sx={{ mr: 1, textTransform: 'none' }}>Cancel</Button>}
                         {activeStep === steps.length - 1 ? (
                             <Button
                                 variant="contained"

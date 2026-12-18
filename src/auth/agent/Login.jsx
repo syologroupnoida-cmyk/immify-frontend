@@ -25,7 +25,7 @@ import Swal from 'sweetalert2';
 import SiteLogo from '@/images/site-logo.png';
 import SignUpImage from '@/images/agent-login-img.png';
 import MainApi from '@/util/MainApi';
-import { getKycStatus, getPostLoginPath, isAwaitingApproval, isKycComplete, normalizeRole } from '@/util/authRouting';
+import { getKycStatus, getNextStep, getPostLoginPath, isKycComplete, normalizeRole } from '@/util/authRouting';
 import { requestGoogleIdToken } from '@/util/googleAuth';
 import { getApiErrorMessage } from '@/util/profileHelpers';
 import { closeAuthLoading, showAuthLoading } from '@/util/authLoading';
@@ -174,6 +174,7 @@ const Login = () => {
     document.cookie = `tripz_role=${role}; path=/; SameSite=Lax`;
     document.cookie = `tripz_kyc=${dashboardKycComplete ? 'true' : 'false'}; path=/; SameSite=Lax`;
     document.cookie = `tripz_kyc_status=${encodeURIComponent(kycStatus || (dashboardKycComplete ? 'completed' : 'pending'))}; path=/; SameSite=Lax`;
+    document.cookie = `tripz_next_step=${encodeURIComponent(getNextStep(payload, user))}; path=/; SameSite=Lax`;
     if (vendorType) document.cookie = `tripz_vendor_type=${vendorType}; path=/; SameSite=Lax`;
     window.dispatchEvent(new Event('tripz-auth-change'));
 
@@ -181,19 +182,6 @@ const Login = () => {
   };
 
   const completeLogin = async (payload) => {
-    const user = payload?.data?.user || payload?.user || payload?.data?.profile || payload?.profile || {};
-
-    if (isAwaitingApproval(payload, user)) {
-      closeAuthLoading();
-      await Swal.fire({
-        icon: 'info',
-        title: 'Application Under Review',
-        text: reviewMessage,
-        confirmButtonColor: '#1a56db',
-      });
-      return;
-    }
-
     const { role, user: persistedUser } = persistAuthSession(payload);
     const redirectPath = getPostLoginPath(role, payload, persistedUser);
     await router.push(redirectPath);

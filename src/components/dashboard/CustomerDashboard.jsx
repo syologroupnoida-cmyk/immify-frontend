@@ -20,7 +20,6 @@ import {
     Avatar,
     Menu,
     MenuItem,
-    Badge,
     InputBase,
     Stack,
     Chip,
@@ -42,7 +41,6 @@ import {
     AccountCircle as ProfileIcon,
     Logout as LogoutIcon,
     Settings as SettingsIcon,
-    Notifications as NotificationsIcon,
     Search as SearchIcon,
     ExpandLess,
     ExpandMore,
@@ -69,6 +67,7 @@ import {
 import { useRouter } from 'next/router';
 import SidebarLogo from '@/images/sidebar-logo.png';
 import LogoutButton from '@/components/common/LogoutButton';
+import NotificationBell from '@/components/common/NotificationBell';
 import { getDisplayRoleLabel, getPasswordRoute, getProfileRoute } from '@/util/authRouting';
 
 const accent = '#f79f03';
@@ -295,7 +294,6 @@ const DashboardLayout = ({ children }) => {
     const [open, setOpen] = useState(true);
     const [hoverOpen, setHoverOpen] = useState(false);
     const [anchorEl, setAnchorEl] = useState(null);
-    const [notificationAnchor, setNotificationAnchor] = useState(null);
     const [openMenus, setOpenMenus] = useState({});
     const [isMobile, setIsMobile] = useState(false);
     const [logoLoadError, setLogoLoadError] = useState(false);
@@ -388,15 +386,6 @@ const DashboardLayout = ({ children }) => {
     const handlePasswordRoute = () => {
         handleProfileMenuClose();
         router.push(getPasswordRoute(user?.role || user?.userRole || user?.roleName || user?.type || ''));
-    };
-
-    // Handle notifications menu
-    const handleNotificationOpen = (event) => {
-        setNotificationAnchor(event.currentTarget);
-    };
-
-    const handleNotificationClose = () => {
-        setNotificationAnchor(null);
     };
 
     // Determine if sidebar should be visible
@@ -601,11 +590,7 @@ const DashboardLayout = ({ children }) => {
                     </Paper>
 
                     <Stack direction="row" spacing={1} alignItems="center">
-                        <IconButton onClick={handleNotificationOpen} sx={{ color: '#666' }}>
-                            <Badge badgeContent={3} color="error">
-                                <NotificationsIcon />
-                            </Badge>
-                        </IconButton>
+                        <NotificationBell />
                         <IconButton onClick={handleProfileMenuOpen} sx={{ p: 0 }}>
                             <Avatar
                                 src={user?.profileImage || user?.profileImageUrl || user?.avatarUrl || user?.avatar_url || user?.avatar || undefined}
@@ -747,49 +732,6 @@ const DashboardLayout = ({ children }) => {
                     </MenuItem>
                     <Divider />
                     <LogoutButton onBeforeLogout={handleProfileMenuClose} />
-                </Menu>
-
-                {/* Notifications Dropdown */}
-                <Menu
-                    anchorEl={notificationAnchor}
-                    open={Boolean(notificationAnchor)}
-                    onClose={handleNotificationClose}
-                    disableScrollLock
-                    transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                    anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                    PaperProps={{
-                        sx: {
-                            mt: 1,
-                            width: 320,
-                            borderRadius: 2,
-                        },
-                    }}
-                >
-                    <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-                        <Typography variant="subtitle1" fontWeight="bold">Notifications</Typography>
-                    </Box>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">New quote received for your Kashmir request</Typography>
-                            <Typography variant="caption" color="text.secondary">5 minutes ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">Your Kerala trip request is now active</Typography>
-                            <Typography variant="caption" color="text.secondary">1 hour ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">An agent responded to your Bali request</Typography>
-                            <Typography variant="caption" color="text.secondary">2 hours ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <Divider />
-                    <MenuItem sx={{ justifyContent: 'center' }}>
-                        <Typography variant="body2" color="#f79f03">View all notifications</Typography>
-                    </MenuItem>
                 </Menu>
 
                 {/* Dashboard Content */}

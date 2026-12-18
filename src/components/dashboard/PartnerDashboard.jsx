@@ -20,7 +20,6 @@ import {
     Avatar,
     Menu,
     MenuItem,
-    Badge,
     Stack,
     Paper,
     Card,
@@ -38,7 +37,6 @@ import {
     Hotel as HotelsIcon,
     AccountCircle as ProfileIcon,
     Settings as SettingsIcon,
-    Notifications as NotificationsIcon,
     ExpandLess,
     ExpandMore,
     Star as StarIcon,
@@ -56,6 +54,8 @@ import {
 import { useRouter } from 'next/router';
 import SidebarLogo from '@/images/sidebar-logo.png';
 import LogoutButton from '@/components/common/LogoutButton';
+import NotificationBell from '@/components/common/NotificationBell';
+import PartnerKycCard from '@/components/partner/PartnerKycCard';
 import { getDisplayRoleLabel, getPasswordRoute, getProfileRoute } from '@/util/authRouting';
 
 const menuItems = [
@@ -254,7 +254,6 @@ const DashboardLayout = ({ children }) => {
     const [open, setOpen] = useState(true);
     const [hoverOpen, setHoverOpen] = useState(false);
     const [anchorEl, setAnchorEl] = useState(null);
-    const [notificationAnchor, setNotificationAnchor] = useState(null);
     const [openMenus, setOpenMenus] = useState({});
     const [isMobile, setIsMobile] = useState(false);
     const [logoLoadError, setLogoLoadError] = useState(false);
@@ -374,15 +373,6 @@ const DashboardLayout = ({ children }) => {
     const handlePasswordRoute = () => {
         handleProfileMenuClose();
         router.push(getPasswordRoute(user?.role || user?.userRole || user?.roleName || user?.type || ''));
-    };
-
-    // Handle notifications menu
-    const handleNotificationOpen = (event) => {
-        setNotificationAnchor(event.currentTarget);
-    };
-
-    const handleNotificationClose = () => {
-        setNotificationAnchor(null);
     };
     // Determine if sidebar should be visible
     const isSidebarOpen = open || hoverOpen;
@@ -606,11 +596,7 @@ const DashboardLayout = ({ children }) => {
                         {/* Removed the Chip with wallet balance */}
                         {/* Removed Plans button */}
                         {/* Removed Help & Support button */}
-                        {/* <IconButton onClick={handleNotificationOpen} sx={{ color: '#666' }}>
-                            <Badge badgeContent={3} color="error">
-                                <NotificationsIcon />
-                            </Badge>
-                        </IconButton> */}
+                        <NotificationBell />
                         <IconButton onClick={handleProfileMenuOpen} sx={{ p: 0 }}>
                             <Avatar
                                 src={user?.profileImage || user?.profileImageUrl || user?.avatarUrl || user?.avatar_url || user?.avatar || ''}
@@ -750,52 +736,10 @@ const DashboardLayout = ({ children }) => {
                     <LogoutButton onBeforeLogout={handleProfileMenuClose} />
                 </Menu>
 
-                {/* Notifications Dropdown */}
-                <Menu
-                    anchorEl={notificationAnchor}
-                    open={Boolean(notificationAnchor)}
-                    onClose={handleNotificationClose}
-                    disableScrollLock
-                    transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-                    anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-                    PaperProps={{
-                        sx: {
-                            mt: 1,
-                            width: 320,
-                            borderRadius: 2,
-                        },
-                    }}
-                >
-                    <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
-                        <Typography variant="subtitle1" fontWeight="bold">Notifications</Typography>
-                    </Box>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">New booking enquiry is available</Typography>
-                            <Typography variant="caption" color="text.secondary">5 minutes ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">Partner payout summary is ready</Typography>
-                            <Typography variant="caption" color="text.secondary">1 hour ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <MenuItem>
-                        <Box>
-                            <Typography variant="body2">A guest viewed your property listing</Typography>
-                            <Typography variant="caption" color="text.secondary">2 hours ago</Typography>
-                        </Box>
-                    </MenuItem>
-                    <Divider />
-                    <MenuItem sx={{ justifyContent: 'center' }}>
-                        <Typography variant="body2" color="#f79f03">View all notifications</Typography>
-                    </MenuItem>
-                </Menu>
-
                 {/* Dashboard Content */}
                 {children ? children : (
                     <Box>
+                        <PartnerKycCard user={user} />
                         <Box
                             sx={{
                                 display: 'grid',

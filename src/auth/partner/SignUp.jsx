@@ -24,6 +24,8 @@ import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Image from 'next/image';
 import SiteLogo from '@/images/site-logo.png';
 import SignUpImage from '@/images/partner-sign-up.png';
+import PhoneVerification from '@/components/common/PhoneVerification';
+import EmailVerification from '@/components/common/EmailVerification';
 
 const theme = createTheme({
   palette: {
@@ -48,16 +50,20 @@ const SignUp = () => {
   });
 
   const [errors, setErrors] = useState({});
+  const [phoneVerificationToken, setPhoneVerificationToken] = useState('');
+  const [emailVerificationToken, setEmailVerificationToken] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [captchaCode, setCaptchaCode] = useState('X7K9P4');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'email' && value !== formData.email) setEmailVerificationToken('');
 
     if (name === 'phone') {
       // Allow only numbers and maximum 10 digits
       const onlyNums = value.replace(/[^0-9]/g, '').slice(0, 10);
+      if (onlyNums !== formData.phone) setPhoneVerificationToken('');
       setFormData((prev) => ({
         ...prev,
         phone: onlyNums,
@@ -314,6 +320,7 @@ const SignUp = () => {
                   onChange={handleChange}
                   size="small"
                   error={!!errors.email}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><EmailVerification key={formData.email} email={formData.email} token={emailVerificationToken} onVerified={setEmailVerificationToken} /></InputAdornment> } }}
                 />
                 <TextField
                   fullWidth
@@ -324,6 +331,7 @@ const SignUp = () => {
                   size="small"
                   error={!!errors.phone}
                   helperText={errors.phone}
+                  slotProps={{ input: { endAdornment: <InputAdornment position="end"><PhoneVerification phone={formData.phone} token={phoneVerificationToken} onVerified={setPhoneVerificationToken} /></InputAdornment> } }}
 
                 />
               </Box>

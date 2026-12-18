@@ -195,8 +195,9 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
     const [vendorData, setVendorData] = useState(null);
     const [error, setError] = useState(null);
     const [reason, setReason] = useState('');
-    const [showReasonInput, setShowReasonInput] = useState(false);
-    const [actionType, setActionType] = useState('');
+    const [rejectOpen, setRejectOpen] = useState(false);
+    const [rejectError, setRejectError] = useState('');
+    const [actionLoading, setActionLoading] = useState(false);
 
     const fetchVendorDetails = useCallback(async () => {
         setLoading(true);
@@ -206,8 +207,8 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
             const responseData = response?.data?.data ?? response?.data ?? {};
             setVendorData(responseData);
             setReason('');
-            setShowReasonInput(false);
-            setActionType('');
+            setRejectOpen(false);
+            setRejectError('');
         } catch (err) {
             setError(getApiErrorMessage(err, 'Unable to load vendor details.'));
         } finally {
@@ -220,8 +221,8 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
 
         queueMicrotask(() => {
             setReason('');
-            setShowReasonInput(false);
-            setActionType('');
+            setRejectOpen(false);
+            setRejectError('');
         });
 
         if (propVendorData) {
@@ -239,16 +240,12 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
 
         if (action === 'reject' || action === 'deactivate') {
             if (!reason.trim()) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Reason Required',
-                    text: 'Please provide a reason for this action.',
-                    confirmButtonColor: '#f79f03',
-                });
+                setRejectError('Please provide a reason for rejection.');
                 return;
             }
         }
 
+        setActionLoading(true);
         try {
             let response;
             let successMessage = '';
@@ -272,6 +269,7 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
 
             if (!success) return;
 
+            setRejectOpen(false);
             onAction?.();
             onClose();
         } catch (error) {
@@ -282,6 +280,8 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
                 text: getApiErrorMessage(error, `Failed to ${action} KYC`),
                 confirmButtonColor: '#f79f03',
             });
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -306,6 +306,7 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
     );
 
     return (
+        <>
         <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
             <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', pb: 2 }}>
                 <Typography variant="h6" fontWeight={700}>
@@ -412,20 +413,6 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
                             </Box>
                         )}
 
-                        {showReasonInput && (
-                            <Box sx={{ mt: 3 }}>
-                                <TextField
-                                    fullWidth
-                                    label="Reason"
-                                    multiline
-                                    rows={3}
-                                    value={reason}
-                                    onChange={(e) => setReason(e.target.value)}
-                                    placeholder="Please provide a reason for this action..."
-                                    size="small"
-                                />
-                            </Box>
-                        )}
                     </Box>
                 ) : null}
             </DialogContent>
@@ -440,10 +427,8 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
                             <>
                                 <Button
                                     variant="contained"
-                                    onClick={() => {
-                                        setShowReasonInput(false);
-                                        handleAction('approve');
-                                    }}
+                                    onClick={() => handleAction('approve')}
+                                    disabled={actionLoading}
                                     sx={{ bgcolor: '#16a34a', '&:hover': { bgcolor: '#15803d' }, textTransform: 'none' }}
                                     startIcon={<CheckCircleIcon />}
                                 >
@@ -452,9 +437,11 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
                                 <Button
                                     variant="contained"
                                     onClick={() => {
-                                        setShowReasonInput(true);
-                                        setActionType('reject');
+                                        setReason('');
+                                        setRejectError('');
+                                        setRejectOpen(true);
                                     }}
+                                    disabled={actionLoading}
                                     sx={{ bgcolor: '#ef4444', '&:hover': { bgcolor: '#dc2626' }, textTransform: 'none' }}
                                     startIcon={<CancelIcon />}
                                 >
@@ -462,19 +449,22 @@ const VendorDetailModal = ({ open, vendorUserId, onClose, onAction, vendorData: 
                                 </Button>
                             </>
                         )}
-                        {showReasonInput && actionType === 'reject' && (
-                            <Button
-                                variant="contained"
-                                onClick={() => handleAction('reject')}
-                                sx={{ bgcolor: '#ef4444', '&:hover': { bgcolor: '#dc2626' }, textTransform: 'none' }}
-                            >
-                                Submit Rejection
-                            </Button>
-                        )}
                     </>
                 )}
             </DialogActions>
         </Dialog>
+        <Dialog open={open && rejectOpen} onClose={actionLoading ? undefined : () => setRejectOpen(false)} maxWidth="xs" fullWidth>
+            <DialogTitle>Reject KYC</DialogTitle>
+            <DialogContent>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Provide a reason for rejecting this vendor&apos;s KYC.</Typography>
+                <TextField fullWidth autoFocus label="Rejection reason" multiline rows={3} value={reason} onChange={(event) => { setReason(event.target.value); setRejectError(''); }} error={!!rejectError} helperText={rejectError} disabled={actionLoading} size="small" />
+            </DialogContent>
+            <DialogActions sx={{ px: 3, pb: 2 }}>
+                <Button onClick={() => setRejectOpen(false)} disabled={actionLoading}>Cancel</Button>
+                <Button variant="contained" onClick={() => handleAction('reject')} disabled={actionLoading} sx={{ bgcolor: '#ef4444', '&:hover': { bgcolor: '#dc2626' }, textTransform: 'none' }}>{actionLoading ? 'Submitting...' : 'Submit Rejection'}</Button>
+            </DialogActions>
+        </Dialog>
+        </>
     );
 };
 

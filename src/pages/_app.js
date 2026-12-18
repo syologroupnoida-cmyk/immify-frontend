@@ -1,6 +1,8 @@
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import FloatingQuickActions from "@/components/common/FloatingQuickActions";
+import PageScrollButtons from "@/components/common/PageScrollButtons";
+import EnquiryChatbot from "@/components/common/EnquiryChatbot";
 import AuthLoadingModal from "@/components/common/AuthLoadingModal";
 import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
@@ -64,6 +66,8 @@ export default function App({ Component, pageProps }) {
       {useDefaultLayout && <FloatingQuickActions />}
       <Component {...pageProps} />
       {useDefaultLayout && <Footer />}
+      {useDefaultLayout && <EnquiryChatbot />}
+      <PageScrollButtons />
       <AuthLoadingModal title={authLoadingTitle} />
     </div>
   );

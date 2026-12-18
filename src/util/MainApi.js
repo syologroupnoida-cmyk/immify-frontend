@@ -161,6 +161,8 @@ function saveRefreshedTokens(payload) {
     if (refreshToken) localStorage.setItem('refreshToken', refreshToken);
     if (refreshExpiresAt) localStorage.setItem('refreshExpiresAt', refreshExpiresAt);
 
+    if (accessToken) window.dispatchEvent(new Event('tripz-auth-change'));
+
     return accessToken;
 }
 
