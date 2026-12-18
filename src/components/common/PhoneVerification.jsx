@@ -51,8 +51,16 @@ export default function PhoneVerification({ phone, token, onVerified, disabled }
       const exists = data?.exists ?? data?.isExisting ?? data?.isRegistered ?? data?.alreadyExists;
       if (payload?.success === false || available === false || exists === true) throw new Error(payload?.message || 'This phone number is already registered.');
       if (available !== true && exists !== false) throw new Error('Unable to confirm phone number availability.');
-      const widgetId = process.env.NEXT_PUBLIC_MSG91_WIDGET_ID;
-      const tokenAuth = process.env.NEXT_PUBLIC_MSG91_TOKEN_AUTH;
+      let widgetId = process.env.NEXT_PUBLIC_MSG91_WIDGET_ID;
+      let tokenAuth = process.env.NEXT_PUBLIC_MSG91_TOKEN_AUTH;
+      if (!widgetId || !tokenAuth) {
+        const configResponse = await fetch('/api/mobile-otp-config', { cache: 'no-store' });
+        if (configResponse.ok) {
+          const config = await configResponse.json();
+          widgetId = config.widgetId;
+          tokenAuth = config.tokenAuth;
+        }
+      }
       if (!widgetId || !tokenAuth) throw new Error('Mobile verification is not configured.');
       await loadWidget();
       if (!mounted.current || currentPhone.current !== requestedPhone) return;
