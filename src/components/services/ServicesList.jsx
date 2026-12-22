@@ -44,7 +44,7 @@ import {
 } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
 import Swal from 'sweetalert2';
-import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/router';
 import MainApi from '@/util/MainApi';
 
 // Styled components
@@ -123,6 +123,8 @@ const ServicesList = () => {
     const [selectedServiceIds, setSelectedServiceIds] = useState([]);
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const [detailsCategory, setDetailsCategory] = useState(null);
+    const [detailsLoading, setDetailsLoading] = useState(false);
+    const [detailsError, setDetailsError] = useState('');
 
     const trimmedSearch = searchTerm.trim();
     const searchQuery = trimmedSearch.length >= 2 ? trimmedSearch : '';
@@ -225,19 +227,38 @@ const ServicesList = () => {
         router.push(`/service/edit-service?id=${service.id}`);
     };
 
-    const handleViewDetails = (category) => {
+    const handleViewDetails = async (category) => {
         handleMenuClose();
-        setDetailsCategory(category);
+        setDetailsCategory(null);
+        setDetailsError('');
         setDetailsDialogOpen(true);
+        setDetailsLoading(true);
+        try {
+            const response = await MainApi.get(`${SERVICE_CATEGORIES_ENDPOINT}/${encodeURIComponent(category.id)}`);
+            if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to load category details.');
+            const data = response?.data?.data ?? response?.data ?? {};
+            setDetailsCategory(data.category ?? data);
+        } catch (error) {
+            setDetailsError(error?.response?.data?.message || error?.message || 'Unable to load category details.');
+        } finally {
+            setDetailsLoading(false);
+        }
     };
 
     // Handle Delete Service
-    const handleDeleteService = (category) => {
+    const handleDeleteService = async (category) => {
         handleMenuClose();
-        setDeleteType('service');
-        setDeleteItem(category);
-        setSelectedServiceIds([]);
-        setDeleteDialogOpen(true);
+        try {
+            const response = await MainApi.get(`${SERVICE_CATEGORIES_ENDPOINT}/${encodeURIComponent(category.id)}`);
+            if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to load services.');
+            const data = response?.data?.data ?? response?.data ?? {};
+            setDeleteType('service');
+            setDeleteItem(data.category ?? data);
+            setSelectedServiceIds([]);
+            setDeleteDialogOpen(true);
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'Unable to load services', text: error?.response?.data?.message || error?.message || 'Please try again.' });
+        }
     };
 
     // Handle Delete Category
@@ -461,7 +482,7 @@ const ServicesList = () => {
                                                 sx={{ bgcolor: '#f1f5f9', color: '#475569', fontWeight: 500 }}
                                             />
                                         </TableCell>
-                                        <TableCell>{renderStatusChip(category.status || 'active')}</TableCell>
+                                        <TableCell>{renderStatusChip(category.isActive === false ? 'inactive' : category.status || 'active')}</TableCell>
                                         <TableCell>{formatDate(category.createdAt)}</TableCell>
                                         <TableCell align="right">
                                             <IconButton
@@ -523,6 +544,8 @@ const ServicesList = () => {
                     onClose={handleMenuClose}
                     anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
                     transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    disableScrollLock
+                    slotProps={{ paper: { sx: { '& .MuiMenuItem-root': { minHeight: 34 }, '& .MuiListItemText-primary': { fontSize: 13 }, '& .MuiListItemIcon-root': { minWidth: 32 }, '& .MuiListItemIcon-root .MuiSvgIcon-root': { fontSize: 18 } } } }}
                 >
                     <MenuItem onClick={() => handleViewDetails(menuService)}>
                         <ListItemIcon>
@@ -542,14 +565,12 @@ const ServicesList = () => {
                         </ListItemIcon>
                         <ListItemText>Delete Category</ListItemText>
                     </MenuItem>
-                    {getCategoryServices(menuService).length > 0 && (
                         <MenuItem onClick={() => handleDeleteService(menuService)}>
                             <ListItemIcon>
                                 <DeleteIcon color="error" />
                             </ListItemIcon>
                             <ListItemText>Delete Service</ListItemText>
                         </MenuItem>
-                    )}
                 </Menu>
 
                 {/* Details Dialog */}
@@ -573,6 +594,7 @@ const ServicesList = () => {
                         </IconButton>
                     </DialogTitle>
                     <DialogContent sx={{ pt: 3 }}>
+                        {detailsLoading ? <CircularProgress size={24} /> : detailsError ? <Alert severity="error">{detailsError}</Alert> : detailsCategory && <>
                         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2, mb: 2.5 }}>
                             <Box sx={{ minWidth: 0 }}>
                                 <Typography variant="caption" color="textSecondary">Category</Typography>
@@ -580,7 +602,7 @@ const ServicesList = () => {
                             </Box>
                             <Box sx={{ minWidth: 0 }}>
                                 <Typography variant="caption" color="textSecondary">Status</Typography>
-                                <Box sx={{ mt: 0.25 }}>{renderStatusChip(detailsCategory?.status || 'active')}</Box>
+                                <Box sx={{ mt: 0.25 }}>{renderStatusChip(detailsCategory?.isActive === false ? 'inactive' : detailsCategory?.status || 'active')}</Box>
                             </Box>
                             <Box sx={{ minWidth: 0, gridColumn: { xs: '1', sm: '1 / -1' } }}>
                                 <Typography variant="caption" color="textSecondary">Description</Typography>
@@ -605,6 +627,7 @@ const ServicesList = () => {
                         ) : (
                             <Typography variant="body2" color="textSecondary">No services added in this category.</Typography>
                         )}
+                        </>}
                     </DialogContent>
                     <DialogActions sx={{ p: 2, borderTop: '1px solid #e2e8f0' }}>
                         <Button onClick={() => setDetailsDialogOpen(false)} variant="outlined" sx={{ textTransform: 'none' }}>

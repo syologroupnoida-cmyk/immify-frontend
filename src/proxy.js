@@ -137,7 +137,7 @@ export function proxy(request) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (pathname === '/admin/contact-enquiries' && role !== 'superadmin' && role !== 'super_admin') {
+  if (['/admin/contact-enquiries', '/admin/credit-packs', '/admin/add-credit', '/service/categories', '/service/edit-service'].includes(pathname) && role !== 'superadmin' && role !== 'super_admin') {
     return redirectTo(dashboardPath, request);
   }
 
@@ -177,12 +177,15 @@ export const config = {
     '/admin/add-credit',
     '/admin/contact-enquiries',
     '/agent/credit-packs',
+    '/agent/payment-orders',
     '/agent/wallet',
     '/admin/theme-setting',
     '/admin/update-password',
     '/admin/update-profile',
     '/service/add-category',
     '/service/add-services',
+    '/service/categories',
+    '/service/edit-service',
     '/kyc',
   ],
 };

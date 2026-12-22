@@ -44,7 +44,7 @@ function playOpenSound() {
 }
 
 export default function EnquiryChatbot() {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState([]);
   const [draft, setDraft] = useState('');
@@ -56,14 +56,15 @@ export default function EnquiryChatbot() {
   const sendingRef = useRef(false);
   const transcriptRef = useRef(null);
   const chatRef = useRef(null);
-  const initialSoundPlayed = useRef(false);
+  const autoOpenTimer = useRef(null);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
   useEffect(() => {
-    if (!initialSoundPlayed.current) {
-      initialSoundPlayed.current = true;
+    autoOpenTimer.current = window.setTimeout(() => {
+      setOpen(true);
       playOpenSound();
-    }
+    }, 5000);
+    return () => window.clearTimeout(autoOpenTimer.current);
   }, []);
   useEffect(() => {
     if (!open) return undefined;
@@ -121,7 +122,7 @@ export default function EnquiryChatbot() {
   const question = questions[step];
 
   return (
-    <div ref={chatRef} className="fixed bottom-[72px] right-3 z-[60] sm:bottom-[76px] sm:right-5">
+    <div ref={chatRef} className="fixed bottom-[72px] right-3 z-[1500] sm:bottom-[76px] sm:right-5">
       {open && <section aria-label="Enquiry chat" className="mb-3 flex h-[min(560px,calc(100dvh-148px))] w-[min(380px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:h-[min(560px,calc(100dvh-152px))]">
         <header className="flex items-center gap-3 bg-[#1a56db] px-4 py-4 text-white">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20"><SupportAgentRounded /></span>
@@ -154,7 +155,7 @@ export default function EnquiryChatbot() {
           </form>}
         </div>
       </section>}
-      <button type="button" aria-label={open ? 'Close enquiry chat' : 'Open enquiry chat'} aria-expanded={open} onClick={() => { if (!open) playOpenSound(); setOpen(!open); }} className="ml-auto flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#1a56db] text-white shadow-lg hover:bg-[#1648b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{open ? <CloseRounded /> : <ChatBubbleOutlineRounded />}</button>
+      <button type="button" aria-label={open ? 'Close enquiry chat' : 'Open enquiry chat'} aria-expanded={open} onClick={() => { window.clearTimeout(autoOpenTimer.current); if (!open) playOpenSound(); setOpen(!open); }} className="ml-auto flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#1a56db] text-white shadow-lg hover:bg-[#1648b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{open ? <CloseRounded /> : <ChatBubbleOutlineRounded />}</button>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { ForumOutlined } from '@mui/icons-material';
-import { useRouter } from 'next/router';
+import { openQuote } from '@/util/quoteModal';
 
 const variantClasses = {
   primary: 'bg-[#1f2a77] text-white hover:bg-[#18205f]',
@@ -15,12 +15,10 @@ export default function LeadGenerationButton({
   className = '',
   showIcon = true,
 }) {
-  const router = useRouter();
-
-  return (
+return (
     <button
       type="button"
-      onClick={() => router.push('/lead-generation')}
+      onClick={() => openQuote()}
       className={`inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition ${variantClasses[variant] || variantClasses.primary} ${className}`}
     >
       {showIcon && <ForumOutlined sx={{ fontSize: 17 }} />}

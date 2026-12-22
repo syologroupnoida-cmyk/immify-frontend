@@ -1,6 +1,6 @@
-import SuperadminDashboard from '@/components/dashboard/SuperadminDashboard';
-import CreditPacks from '@/components/credits/CreditPacks';
+﻿import SuperadminDashboard from '@/components/dashboard/SuperadminDashboard';
+import AdminCreditPacks from '@/components/credits/AdminCreditPacks';
 
 export default function AdminCreditPacksPage() {
-    return <SuperadminDashboard><CreditPacks admin /></SuperadminDashboard>;
+    return <SuperadminDashboard><AdminCreditPacks /></SuperadminDashboard>;
 }

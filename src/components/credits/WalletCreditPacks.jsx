@@ -8,7 +8,7 @@ import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
 import { extractPacks, priceLabel } from '@/components/credits/CreditPacks';
 
-function loadRazorpay() {
+export function loadRazorpay() {
     if (window.Razorpay) return Promise.resolve();
     return new Promise((resolve, reject) => {
         const script = document.createElement('script');
@@ -19,7 +19,7 @@ function loadRazorpay() {
     });
 }
 
-function openRazorpay(checkout, description) {
+export function openRazorpay(checkout, description) {
     return new Promise((resolve, reject) => {
         let completed = false;
         const razorpay = new window.Razorpay({
@@ -48,7 +48,7 @@ export default function WalletCreditPacks() {
         setError('');
         try {
             const response = await MainApi.get('/vendor/credits/packs');
-            setPacks(extractPacks(response.data));
+            setPacks(extractPacks(response.data).filter((pack) => (pack.isActive ?? pack.is_active) !== false));
         } catch (err) {
             setError(err?.response?.data?.message || err.message || 'Unable to load credit packs.');
         } finally {

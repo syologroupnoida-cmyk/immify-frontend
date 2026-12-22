@@ -29,6 +29,7 @@ import { styled } from '@mui/material/styles';
 import { useRouter } from 'next/router';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
+import { getServiceEligibility } from '@/util/serviceEligibility.mjs';
 
 const SERVICE_CATEGORIES_ENDPOINT = '/service-categories';
 const SERVICE_LISTINGS_ENDPOINT = '/vendor/service-listings';
@@ -588,6 +589,16 @@ export default function AddServiceListing({ onSubmit, onCancel }) {
         setSubmitting(true);
         setSubmitMode(isDraft ? 'draft' : 'create');
         try {
+            if (!isEditMode) {
+                const context = await MainApi.get('/vendor/dashboard-context', { suppressAuthRedirect: true });
+                if (context.data?.success === false) throw new Error(context.data.message || 'Unable to check your account status.');
+                const eligibility = getServiceEligibility(context.data);
+                if (!eligibility.allowed) {
+                    const result = await Swal.fire({ icon: 'warning', title: 'Unable to add service', text: eligibility.message, confirmButtonColor: '#f79f03' });
+                    if (result.isConfirmed && eligibility.redirectPath) await router.push(eligibility.redirectPath);
+                    return;
+                }
+            }
             const payload = await buildPayload({ includeCategoryId: !isEditMode });
             let response;
 

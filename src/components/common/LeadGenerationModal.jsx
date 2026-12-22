@@ -1,35 +1,53 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
   Button,
   CircularProgress,
+  Checkbox,
+  FormControlLabel,
   Dialog,
   DialogContent,
   FormControl,
   InputLabel,
+  InputAdornment,
   MenuItem,
   TextField,
   Select,
+  Slide,
   Typography,
+  useMediaQuery,
 } from '@mui/material';
 import {
   Close as CloseIcon,
-  CloudUploadOutlined,
   Send as SendIcon,
+  ShieldOutlined,
+  BoltOutlined,
+  HeadsetMicOutlined,
+  WorkOutlineOutlined as WorkOutline,
+  SettingsOutlined,
+  PersonOutlineOutlined as PersonOutline,
+  EmailOutlined,
+  PhoneOutlined,
+  ChatBubbleOutlineOutlined as ChatBubbleOutline,
+  ChevronRight,
+  Refresh,
 } from '@mui/icons-material';
 import Image from 'next/image';
+import Link from 'next/link';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
-import { getLeadDocumentPayload, leadDocumentTypeOptions, uploadLeadDocument } from '@/util/leadDocuments';
-import LeadModalImage from '@/images/lead-generation-modal-v2.png';
+import LeadModalImage from '@/images/lead-consultation-travel.png';
+import QuoteLocationFields from '@/components/common/QuoteLocationFields';
+import CaptchaImage, { generateCaptcha } from '@/components/common/CaptchaImage';
 import SiteLogo from '@/images/site-logo.png';
 
 const CATEGORY_ENDPOINT = '/service-categories';
 const LEADS_ENDPOINT = '/leads';
-
+const getQuoteModalContainer = () => document.getElementById('quote-modal-root');
+const serviceMenuProps = { disableScrollLock: true };
 const initialFormData = {
   categoryId: '',
   serviceId: '',
@@ -41,12 +59,9 @@ const initialFormData = {
   state: '',
   city: '',
   message: '',
+  termsAccepted: false,
 };
 
-const initialLeadDocument = {
-  file: null,
-  name: 'Resume',
-};
 
 function getFirstArray(...values) {
   return values.find((value) => Array.isArray(value) && value.length > 0) || [];
@@ -155,26 +170,45 @@ function validateForm(formData) {
   if (!formData.lastName.trim()) nextErrors.lastName = 'Last name is required';
   if (!formData.email.trim()) {
     nextErrors.email = 'Email is required';
-  } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
+  } else if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
     nextErrors.email = 'Enter a valid email';
   }
   if (!formData.phone.trim()) nextErrors.phone = 'Phone is required';
   if (!formData.country.trim()) nextErrors.country = 'Country is required';
   if (!formData.state.trim()) nextErrors.state = 'State is required';
   if (!formData.city.trim()) nextErrors.city = 'City is required';
+  if (!formData.termsAccepted) nextErrors.termsAccepted = 'Accept the terms to submit';
 
   return nextErrors;
 }
 
-export default function LeadGenerationModal({ open, onClose }) {
-  const [formData, setFormData] = useState(initialFormData);
-  const [leadDocument, setLeadDocument] = useState(initialLeadDocument);
+const SlideDown = React.forwardRef(function SlideDown(props, ref) {
+  return <Slide direction="down" ref={ref} {...props} />;
+});
+
+export default function LeadGenerationModal({ open, onClose, onExited, initialValues = {} }) {
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const [formData, setFormData] = useState(() => ({ ...initialFormData, ...initialValues, termsAccepted: false }));
   const [categories, setCategories] = useState([]);
   const [categoryLoading, setCategoryLoading] = useState(false);
   const [serviceLoading, setServiceLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [loadError, setLoadError] = useState('');
+  const [captchaCode, setCaptchaCode] = useState('');
+  const [captchaInput, setCaptchaInput] = useState('');
+  const prefilledCategoryLoaded = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (open) queueMicrotask(() => {
+      if (active) {
+        setCaptchaCode(generateCaptcha());
+        setCaptchaInput('');
+      }
+    });
+    return () => { active = false; };
+  }, [open]);
 
   const selectedCategory = useMemo(
     () => categories.find((category) => category.id === formData.categoryId),
@@ -192,8 +226,10 @@ export default function LeadGenerationModal({ open, onClose }) {
       && formData.country.trim()
       && formData.state.trim()
       && formData.city.trim()
+      && formData.termsAccepted
+      && captchaInput.trim()
     )
-  ), [formData]);
+  ), [formData, captchaInput]);
 
   useEffect(() => {
     if (!open || categories.length > 0) return;
@@ -231,6 +267,27 @@ export default function LeadGenerationModal({ open, onClose }) {
       isMounted = false;
     };
   }, [categories.length, open]);
+
+  useEffect(() => {
+    const categoryId = initialValues.categoryId;
+    if (!open || !categoryId || categories.length === 0) return undefined;
+    const category = categories.find((item) => item.id === categoryId);
+    if (!category || category.services.length > 0 || prefilledCategoryLoaded.current) return undefined;
+    prefilledCategoryLoaded.current = true;
+    let active = true;
+    setServiceLoading(true);
+    MainApi.get(`${CATEGORY_ENDPOINT}/${encodeURIComponent(categoryId)}`, { skipAuth: true, suppressAuthRedirect: true })
+      .then((response) => {
+        if (!active) return;
+        const detail = normalizeCategories(response?.data)[0];
+        const nextServices = detail?.services?.length ? detail.services : normalizeServices(response?.data);
+        setServiceLoading(false);
+        setCategories((current) => current.map((item) => item.id === categoryId ? { ...item, services: nextServices } : item));
+      })
+      .catch(() => { if (active) setLoadError('Unable to load services for the selected category.'); })
+      .finally(() => { if (active) setServiceLoading(false); });
+    return () => { active = false; };
+  }, [open, initialValues.categoryId, categories]);
 
   const fetchCategoryServices = async (categoryId) => {
     const category = categories.find((item) => item.id === categoryId);
@@ -280,10 +337,6 @@ export default function LeadGenerationModal({ open, onClose }) {
     }
   };
 
-  const handleDocumentChange = (field) => (event) => {
-    const value = field === 'file' ? event.target.files?.[0] || null : event.target.value;
-    setLeadDocument((current) => ({ ...current, [field]: value }));
-  };
 
   const handleClose = () => {
     if (submitLoading) return;
@@ -299,14 +352,13 @@ export default function LeadGenerationModal({ open, onClose }) {
     event.preventDefault();
 
     const nextErrors = validateForm(formData);
+    if (!captchaCode || captchaInput.trim().toUpperCase() !== captchaCode) nextErrors.captcha = 'Enter the characters shown in the image.';
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) return;
 
     setSubmitLoading(true);
     try {
-      const documentUrl = await uploadLeadDocument(leadDocument.file, leadDocument.name);
-      const documentPayload = getLeadDocumentPayload(leadDocument.name, documentUrl);
       const payload = {
         categoryId: formData.categoryId,
         serviceId: formData.serviceId,
@@ -318,11 +370,7 @@ export default function LeadGenerationModal({ open, onClose }) {
         state: formData.state.trim(),
         city: formData.city.trim(),
         message: formData.message.trim(),
-        ...documentPayload,
-        metadata: {
-          source: 'website',
-          ...(documentUrl ? { documentName: leadDocument.name } : {}),
-        },
+        metadata: { termsAccepted: formData.termsAccepted },
       };
 
       const response = await MainApi.post(LEADS_ENDPOINT, payload, {
@@ -330,8 +378,8 @@ export default function LeadGenerationModal({ open, onClose }) {
         suppressAuthRedirect: true,
       });
 
+      if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to submit your enquiry.');
       setFormData(initialFormData);
-      setLeadDocument(initialLeadDocument);
       setErrors({});
       onClose?.();
 
@@ -369,25 +417,21 @@ export default function LeadGenerationModal({ open, onClose }) {
       <Dialog
         open={open}
         onClose={handleDialogClose}
+        slots={{ transition: SlideDown }}
+        transitionDuration={reducedMotion ? 0 : { enter: 500, exit: 300 }}
+        container={getQuoteModalContainer}
+        aria-modal={false}
+        disableEnforceFocus
         disableEscapeKeyDown
+        disableScrollLock
         maxWidth={false}
-        BackdropProps={{
-          sx: {
-            backdropFilter: 'blur(18px)',
-            backgroundColor: 'rgba(0, 0, 0, 0.86)',
-          },
-        }}
-        PaperProps={{
-          sx: {
-            width: { xs: '94vw', md: 900 },
-            maxWidth: 900,
-            m: 0,
-            borderRadius: '10px',
-            overflow: 'hidden',
-          },
+        slotProps={{
+          transition: { onExited },
+          backdrop: { sx: { backdropFilter: 'blur(3px)', backgroundColor: 'rgba(15, 23, 42, 0.4)' } },
+          paper: { sx: { width: { xs: '94vw', md: '72vw' }, maxWidth: 980, maxHeight: 'calc(100dvh - 32px)', m: 0, borderRadius: '18px', overflow: 'hidden' } },
         }}
       >
-        <DialogContent sx={{ p: 0, position: 'relative' }}>
+        <DialogContent sx={{ p: 0, position: 'relative', overflowY: 'auto' }}>
           <Button
             onClick={handleClose}
             disabled={submitLoading}
@@ -413,7 +457,7 @@ export default function LeadGenerationModal({ open, onClose }) {
           <Box
             sx={{
               display: 'grid',
-              gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
+              gridTemplateColumns: { xs: '1fr', md: '44% 56%' },
               bgcolor: '#fff',
             }}
           >
@@ -421,7 +465,7 @@ export default function LeadGenerationModal({ open, onClose }) {
               sx={{
                 position: 'relative',
                 display: { xs: 'none', md: 'block' },
-                minHeight: 520,
+                minHeight: 610,
                 bgcolor: '#eef3ff',
                 overflow: 'hidden',
               }}
@@ -437,7 +481,7 @@ export default function LeadGenerationModal({ open, onClose }) {
                 sx={{
                   position: 'absolute',
                   inset: 0,
-                  background: 'linear-gradient(90deg, rgba(31,42,119,0.88) 0%, rgba(31,42,119,0.56) 42%, rgba(31,42,119,0.08) 100%)',
+                  background: 'linear-gradient(180deg, rgba(13,67,148,0.03) 35%, rgba(3,32,98,0.88) 100%)',
                 }}
               />
               <Box
@@ -446,8 +490,8 @@ export default function LeadGenerationModal({ open, onClose }) {
                   top: 18,
                   left: 18,
                   zIndex: 2,
-                  width: 54,
-                  height: 54,
+                  width: 82,
+                  height: 82,
                   borderRadius: '50%',
                   bgcolor: '#fff',
                   display: 'flex',
@@ -459,48 +503,44 @@ export default function LeadGenerationModal({ open, onClose }) {
                 <Image
                   src={SiteLogo}
                   alt="Immify"
-                  width={50}
-                  height={50}
-                  style={{ width: 50, height: 50, objectFit: 'contain' }}
+                  width={72}
+                  height={72}
+                  style={{ width: 72, height: 72, objectFit: 'contain' }}
                 />
               </Box>
               <Box
                 sx={{
                   position: 'absolute',
-                  top: 106,
+                  top: 115,
                   left: 18,
                   zIndex: 2,
-                  width: '58%',
+                  width: '64%',
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-                  gap: 1.4,
+                  gap: 1,
                 }}
               >
                 {[
-                  { label: 'Matched', value: 'Leads' },
-                  { label: 'Verified', value: 'Services' },
-                  { label: 'Quick', value: 'Response' },
-                  { label: 'Clear', value: 'Steps' },
+                  { label: 'Trusted consultancy', icon: ShieldOutlined },
+                  { label: 'Fast & reliable support', icon: BoltOutlined },
+                  { label: 'Expert guidance', icon: HeadsetMicOutlined },
                 ].map((item) => (
                   <Box
                     key={item.label}
                     sx={{
-                      minHeight: 58,
-                      border: '1px solid rgba(255,255,255,0.22)',
-                      bgcolor: 'rgba(255,255,255,0.12)',
+                      minHeight: 46,
+                      bgcolor: 'rgba(255,255,255,0.92)',
                       backdropFilter: 'blur(10px)',
-                      borderRadius: '9px',
-                      px: 1,
+                      borderRadius: '24px',
+                      px: 1.5,
                       py: 0.9,
-                      color: '#fff',
+                      color: '#1f2a77',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
                     }}
                   >
-                    <Typography sx={{ fontSize: 9.5, fontWeight: 800, letterSpacing: 0.5, textTransform: 'uppercase', color: 'rgba(255,255,255,0.68)' }}>
-                      {item.label}
-                    </Typography>
-                    <Typography sx={{ mt: 0.25, fontSize: 12, fontWeight: 800, lineHeight: 1.25, color: 'rgba(255,255,255,0.94)' }}>
-                      {item.value}
-                    </Typography>
+                    <item.icon sx={{ fontSize: 22, color: '#1a56db' }} />
+                    <Typography sx={{ fontSize: 12, fontWeight: 700, lineHeight: 1.25 }}>{item.label}</Typography>
                   </Box>
                 ))}
               </Box>
@@ -510,7 +550,7 @@ export default function LeadGenerationModal({ open, onClose }) {
                   left: 0,
                   top: 0,
                   bottom: 0,
-                  width: '72%',
+                  width: '100%',
                   p: 3,
                   color: '#fff',
                   display: 'flex',
@@ -518,11 +558,8 @@ export default function LeadGenerationModal({ open, onClose }) {
                   justifyContent: 'flex-end',
                 }}
               >
-                <Typography sx={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.1, textTransform: 'uppercase', color: 'rgba(255,255,255,0.78)' }}>
-                  Immify Lead Support
-                </Typography>
                 <Typography sx={{ mt: 1, fontSize: 25, lineHeight: 1.18, fontWeight: 800 }}>
-                  Get matched with the right consultant.
+                  Get matched with the <Box component="span" sx={{ color: '#ffca28', fontStyle: 'italic' }}>right consultant.</Box>
                 </Typography>
                 <Box sx={{ mt: 2, display: 'grid', gap: 1 }}>
                   {['Verified service categories', 'Quick enquiry routing', 'Clear next steps'].map((item) => (
@@ -533,7 +570,7 @@ export default function LeadGenerationModal({ open, onClose }) {
                           width: 18,
                           height: 18,
                           borderRadius: '50%',
-                          bgcolor: '#fff',
+                          bgcolor: '#ffca28',
                           color: '#1f2a77',
                           display: 'inline-flex',
                           alignItems: 'center',
@@ -555,13 +592,13 @@ export default function LeadGenerationModal({ open, onClose }) {
             </Box>
             <Box
               sx={{
-                p: { xs: 2, sm: 3 },
+                p: { xs: 2, sm: 3, md: 4 },
                 pt: { xs: 3.5, sm: 4.5 },
-                background: 'linear-gradient(90deg, rgba(31,42,119,0.24) 0%, rgba(41,70,145,0.14) 22%, rgba(239,244,255,0.92) 58%, #ffffff 100%)',
+                bgcolor: '#fff',
               }}
             >
-              <Box sx={{ pr: 4, pb: 2.5, borderBottom: '1px solid #e2e8f0' }}>
-                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: 22, color: '#172033' }}>
+              <Box sx={{ pr: 4, pb: 2.5 }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, fontSize: { xs: 20, md: 23 }, color: '#172033', borderLeft: '5px solid #fbbf24', pl: 1.5, lineHeight: 1.2 }}>
                   Request a Consultation
                 </Typography>
                 <Typography variant="body2" sx={{ color: '#64748b', mt: 0.5, fontSize: 14.5 }}>
@@ -582,17 +619,22 @@ export default function LeadGenerationModal({ open, onClose }) {
                 sx={{
                   display: 'grid',
                   gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' },
-                  columnGap: 1.5,
-                  rowGap: 1.6,
+                  columnGap: { xs: 1.5, sm: 2 },
+                  rowGap: 2.25,
                   mt: 2.5,
+                  '& .MuiOutlinedInput-root': { borderRadius: 2, minHeight: 40, color: '#152255', '& fieldset': { borderColor: '#cbd9e9' } },
+                  '& .MuiOutlinedInput-input:not(textarea)': { py: 1 },
+                  '& .MuiInputLabel-root': { color: '#455582' },
                 }}
               >
                 <FormControl fullWidth size="small" error={!!errors.categoryId}>
-                  <InputLabel id="lead-category-label">Select Services Category</InputLabel>
+                  <InputLabel shrink id="lead-category-label">Select Services Category</InputLabel>
                   <Select
+                    startAdornment={<InputAdornment position="start"><WorkOutline sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment>}
                     labelId="lead-category-label"
                     label="Select Services Category"
                     value={formData.categoryId}
+                    MenuProps={serviceMenuProps}
                     onChange={handleChange('categoryId')}
                     disabled={categoryLoading}
                   >
@@ -610,11 +652,13 @@ export default function LeadGenerationModal({ open, onClose }) {
                 </FormControl>
 
                 <FormControl fullWidth size="small" error={!!errors.serviceId}>
-                  <InputLabel id="lead-service-label">Select Service</InputLabel>
+                  <InputLabel shrink id="lead-service-label">Select Service</InputLabel>
                   <Select
+                    startAdornment={<InputAdornment position="start"><SettingsOutlined sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment>}
                     labelId="lead-service-label"
                     label="Select Service"
                     value={formData.serviceId}
+                    MenuProps={serviceMenuProps}
                     onChange={handleChange('serviceId')}
                     disabled={!formData.categoryId || categoryLoading || serviceLoading || services.length === 0}
                   >
@@ -641,66 +685,46 @@ export default function LeadGenerationModal({ open, onClose }) {
                   )}
                 </FormControl>
 
-                <TextField fullWidth size="small" label="First Name" value={formData.firstName} onChange={handleChange('firstName')} error={!!errors.firstName} helperText={errors.firstName} />
-                <TextField fullWidth size="small" label="Last Name" value={formData.lastName} onChange={handleChange('lastName')} error={!!errors.lastName} helperText={errors.lastName} />
-                <TextField fullWidth size="small" label="Email" value={formData.email} onChange={handleChange('email')} error={!!errors.email} helperText={errors.email} />
-                <TextField fullWidth size="small" label="Phone" value={formData.phone} onChange={handleChange('phone')} error={!!errors.phone} helperText={errors.phone} />
-                <TextField fullWidth size="small" label="Country" value={formData.country} onChange={handleChange('country')} error={!!errors.country} helperText={errors.country} />
-                <TextField fullWidth size="small" label="State" value={formData.state} onChange={handleChange('state')} error={!!errors.state} helperText={errors.state} />
-                <TextField fullWidth size="small" label="City" value={formData.city} onChange={handleChange('city')} error={!!errors.city} helperText={errors.city} />
+                <TextField fullWidth size="small" label="First Name" slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><PersonOutline sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment> } }} value={formData.firstName} onChange={handleChange('firstName')} error={!!errors.firstName} helperText={errors.firstName} />
+                <TextField fullWidth size="small" label="Last Name" slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><PersonOutline sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment> } }} value={formData.lastName} onChange={handleChange('lastName')} error={!!errors.lastName} helperText={errors.lastName} />
+                <TextField fullWidth size="small" label="Email" slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><EmailOutlined sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment> } }} value={formData.email} onChange={handleChange('email')} error={!!errors.email} helperText={errors.email} />
+                <TextField fullWidth size="small" label="Phone" slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><PhoneOutlined sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment> } }} value={formData.phone} onChange={handleChange('phone')} error={!!errors.phone} helperText={errors.phone} />
+                <QuoteLocationFields open={open} values={formData} errors={errors} onChange={(field, value) => {
+                  setFormData((current) => ({ ...current, [field]: value, ...(field === 'country' && value !== current.country ? { state: '', city: '' } : {}), ...(field === 'state' && value !== current.state ? { city: '' } : {}) }));
+                  setErrors((current) => ({ ...current, [field]: '' }));
+                }} />
                 <TextField
                   fullWidth
                   size="small"
                   label="Message (Optional)"
+                  multiline
+                  minRows={2}
+                  slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><ChatBubbleOutline sx={{ color: '#334981', fontSize: 20 }} /></InputAdornment> } }}
                   value={formData.message}
                   onChange={handleChange('message')}
                   error={!!errors.message}
                   helperText={errors.message}
                 />
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  label="Document Name"
-                  value={leadDocument.name}
-                  onChange={handleDocumentChange('name')}
-                >
-                  {leadDocumentTypeOptions.map((name) => (
-                    <MenuItem key={name} value={name}>
-                      {name}
-                    </MenuItem>
-                  ))}
-                </TextField>
-                <Button
-                  component="label"
-                  variant="outlined"
-                  startIcon={<CloudUploadOutlined />}
-                  sx={{
-                    minHeight: 40,
-                    justifyContent: 'flex-start',
-                    borderColor: '#cbd5e1',
-                    color: '#1f2a77',
-                    textTransform: 'none',
-                  }}
-                >
-                  {leadDocument.file ? leadDocument.file.name : 'Upload Document'}
-                  <input
-                    hidden
-                    type="file"
-                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                    onChange={handleDocumentChange('file')}
-                  />
-                </Button>
+                <Box sx={{ gridColumn: { xs: '1', sm: '1 / -1' }, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' }, columnGap: { xs: 1.5, sm: 2 }, rowGap: 2.25 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <CaptchaImage code={captchaCode} />
+                    <Button type="button" aria-label="Refresh verification code" onClick={() => { setCaptchaCode(generateCaptcha()); setCaptchaInput(''); setErrors((current) => ({ ...current, captcha: '' })); }} sx={{ minWidth: 40, height: 40, color: '#1f2a77' }}><Refresh /></Button>
+                  </Box>
+                  <TextField fullWidth size="small" label="Enter verification code" value={captchaInput} onChange={(event) => { setCaptchaInput(event.target.value); setErrors((current) => ({ ...current, captcha: '' })); }} error={!!errors.captcha} helperText={errors.captcha} slotProps={{ htmlInput: { maxLength: 6, autoComplete: 'off' } }} />
+                </Box>
+                <Box sx={{ gridColumn: { xs: '1', sm: '1 / -1' } }}><FormControlLabel control={<Checkbox checked={formData.termsAccepted} onChange={(event) => { setFormData((current) => ({ ...current, termsAccepted: event.target.checked })); setErrors((current) => ({ ...current, termsAccepted: '' })); }} />} label={<>I accept the terms and <Link href="/privacy-policy" target="_blank" className="text-blue-700 underline">privacy policy</Link>.</>} />{errors.termsAccepted && <Typography color="error" variant="caption">{errors.termsAccepted}</Typography>}</Box>
               </Box>
 
-              <Box sx={{ mt: 2.25, pt: 1.75, borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+              <Box sx={{ mt: 2.25, pt: 1.75, display: 'flex' }}>
                 <Button
                   type="submit"
                   form="lead-generation-form"
                   variant="contained"
-                  disabled={submitLoading || categoryLoading || !isRequiredFormComplete}
+                  fullWidth
+                  disabled={submitLoading || categoryLoading || serviceLoading || !isRequiredFormComplete}
                   startIcon={submitLoading ? <CircularProgress size={16} color="inherit" /> : <SendIcon />}
-                  sx={{ bgcolor: '#1f2a77', '&:hover': { bgcolor: '#18205f' }, textTransform: 'none' }}
+                  endIcon={<ChevronRight />}
+                  sx={{ minHeight: 48, borderRadius: 2, background: 'linear-gradient(100deg, #087cf2, #1039aa)', '&:hover': { background: 'linear-gradient(100deg, #066ee0, #0b2e8d)' }, '&.Mui-disabled': { background: '#e2e8f0', color: '#64748b' }, textTransform: 'none', fontWeight: 700, fontSize: 15 }}
                 >
                   {submitLoading ? 'Submitting...' : 'Submit Enquiry'}
                 </Button>

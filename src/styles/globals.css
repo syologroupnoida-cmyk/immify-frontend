@@ -46,10 +46,25 @@ body,
 
 body.swal2-shown {
   overflow-y: hidden !important;
+  padding-right: 0 !important;
 }
 
 .swal2-container {
   z-index: 3000 !important;
+}
+
+.swal2-container .swal2-actions .swal2-styled {
+  background-color: #1f2a77 !important;
+  color: #fff !important;
+}
+
+.swal2-container .swal2-actions .swal2-styled:hover {
+  background-color: #17215f !important;
+}
+
+.swal2-container .swal2-actions .swal2-styled:focus-visible {
+  outline: 3px solid #93b4ff;
+  outline-offset: 2px;
 }
 
 a,

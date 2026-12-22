@@ -4,8 +4,10 @@ import FloatingQuickActions from "@/components/common/FloatingQuickActions";
 import PageScrollButtons from "@/components/common/PageScrollButtons";
 import EnquiryChatbot from "@/components/common/EnquiryChatbot";
 import AuthLoadingModal from "@/components/common/AuthLoadingModal";
+import LeadGenerationModal from "@/components/common/LeadGenerationModal";
+import { OPEN_QUOTE_EVENT } from "@/util/quoteModal";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { subscribeAuthLoading } from "@/util/authLoading";
 import { shouldUseDefaultLayout } from "@/util/authRouting";
 import "@/styles/globals.css";
@@ -13,7 +15,32 @@ import "@/styles/globals.css";
 export default function App({ Component, pageProps }) {
   const router = useRouter();
   const useDefaultLayout = shouldUseDefaultLayout(Component, router.pathname);
+  const isDashboardPage = /^\/(?:dashboard|service|leads)(?:\/|$)/.test(router.pathname)
+    || (/^\/(?:admin|agent|user|partner)\//.test(router.pathname)
+      && !/^\/(?:admin|agent|user|partner)\/(?:login|sign-up)\/?$/.test(router.pathname));
   const [authLoadingTitle, setAuthLoadingTitle] = useState("");
+  const [quote, setQuote] = useState(null);
+  const quoteTimer = useRef(null);
+  const quoteScheduled = useRef(false);
+
+  useEffect(() => {
+    const openQuote = (event) => {
+      window.clearTimeout(quoteTimer.current);
+      quoteScheduled.current = true;
+      setQuote({ initialValues: event.detail || {}, open: true });
+    };
+    window.addEventListener(OPEN_QUOTE_EVENT, openQuote);
+    return () => window.removeEventListener(OPEN_QUOTE_EVENT, openQuote);
+  }, []);
+
+  useEffect(() => {
+    if (!useDefaultLayout || quoteScheduled.current) return undefined;
+    quoteTimer.current = window.setTimeout(() => {
+      quoteScheduled.current = true;
+      setQuote((current) => current || { initialValues: {}, open: true });
+    }, 2000);
+    return () => window.clearTimeout(quoteTimer.current);
+  }, [useDefaultLayout]);
 
   useEffect(() => subscribeAuthLoading((event) => setAuthLoadingTitle(event.detail || "")), []);
 
@@ -29,7 +56,7 @@ export default function App({ Component, pageProps }) {
       const main = document.querySelector("main");
       if (main) gsap.fromTo(main, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: "power2.out", clearProps: "opacity,transform" });
 
-      const getButton = (event) => event.target instanceof Element
+      const getButton = (event) => event.target instanceof Element && !event.target.closest('#quote-modal-root')
         ? event.target.closest('button:not(:disabled), [role="button"]:not([aria-disabled="true"])')
         : null;
       const onPointerOver = (event) => {
@@ -67,8 +94,10 @@ export default function App({ Component, pageProps }) {
       <Component {...pageProps} />
       {useDefaultLayout && <Footer />}
       {useDefaultLayout && <EnquiryChatbot />}
-      <PageScrollButtons />
+      {!isDashboardPage && <PageScrollButtons />}
       <AuthLoadingModal title={authLoadingTitle} />
+      <div id="quote-modal-root" />
+      {quote && <LeadGenerationModal open={quote.open} initialValues={quote.initialValues} onClose={() => setQuote((current) => current && { ...current, open: false })} onExited={() => setQuote((current) => current?.open ? current : null)} />}
     </div>
   );
 }

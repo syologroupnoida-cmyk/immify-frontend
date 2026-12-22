@@ -1,5 +1,5 @@
 import AuthBackHome from '@/components/common/AuthBackHome';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Box,
   Typography,
@@ -10,7 +10,6 @@ import {
   Link,
   Paper,
   IconButton,
-  Alert,
   CircularProgress,
 } from '@mui/material';
 import {
@@ -32,6 +31,7 @@ import SignUpImage from '@/images/agent-sign-up.png';
 import MainApi from '@/util/MainApi';
 import PhoneVerification from '@/components/common/PhoneVerification';
 import EmailVerification from '@/components/common/EmailVerification';
+import CaptchaImage, { generateCaptcha } from '@/components/common/CaptchaImage';
 import { getApiErrorMessage } from '@/util/profileHelpers';
 
 const theme = createTheme({
@@ -60,11 +60,15 @@ const SignUp = () => {
   const [errors, setErrors] = useState({});
   const [phoneVerificationToken, setPhoneVerificationToken] = useState('');
   const [emailVerificationToken, setEmailVerificationToken] = useState('');
-  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [captchaCode, setCaptchaCode] = useState('X7K9P4');
+  const [captchaCode, setCaptchaCode] = useState('');
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => { if (active) setCaptchaCode(generateCaptcha()); });
+    return () => { active = false; };
+  }, []);
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === 'email' && value !== formData.email) setEmailVerificationToken('');
@@ -92,18 +96,12 @@ const SignUp = () => {
       }));
     }
 
-    if (submitError) {
-      setSubmitError('');
-    }
   };
 
   const refreshCaptcha = () => {
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let newCode = '';
-    for (let i = 0; i < 6; i++) {
-      newCode += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    setCaptchaCode(newCode);
+    setCaptchaCode(generateCaptcha());
+    setFormData((previous) => ({ ...previous, captcha: '' }));
+    setErrors((previous) => ({ ...previous, captcha: '' }));
   };
 
   const validate = () => {
@@ -150,12 +148,11 @@ const SignUp = () => {
     }
 
     setIsSubmitting(true);
-    setSubmitError('');
 
     try {
       const email = formData.email.trim();
 
-      await MainApi.post('/auth/register', {
+      const response = await MainApi.post('/auth/register', {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         email,
@@ -166,11 +163,13 @@ const SignUp = () => {
         role: 'VENDOR',
         vendorType: 'CONSULTANCY',
       }, { skipAuth: true });
+      if (response.data?.success === false) throw new Error(response.data.message || 'Sign up failed. Please try again.');
 
       await Swal.fire({ icon: 'success', title: 'Account created', text: 'Please login to continue.', confirmButtonText: 'Login', confirmButtonColor: '#1a56db' });
       await router.push('/agent/login');
     } catch (error) {
-      setSubmitError(getApiErrorMessage(error, 'Sign up failed. Please try again.'));
+      setIsSubmitting(false);
+      await Swal.fire({ icon: 'error', text: getApiErrorMessage(error, 'Sign up failed. Please try again.'), confirmButtonColor: '#1a56db' });
     } finally {
       setIsSubmitting(false);
     }
@@ -201,7 +200,9 @@ const SignUp = () => {
           {/* ========== LEFT SIDE ========== */}
           <Box
             sx={{
-              flex: 1.3,                    // increased from 1 → makes left side wider
+              flex: '0 0 50%',
+              boxSizing: 'border-box',
+              minWidth: 0,
               display: { xs: 'none', md: 'flex' },
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -314,7 +315,9 @@ const SignUp = () => {
           <Box
             sx={{
               position: 'relative',
-              flex: 1,
+              flex: { xs: '0 0 100%', md: '0 0 50%' },
+              boxSizing: 'border-box',
+              minWidth: 0,
               p: { xs: 3, sm: 5, md: 6 },
               pt: { xs: 8, sm: 9 },
               display: 'flex',
@@ -329,7 +332,7 @@ const SignUp = () => {
                 variant="h5"
                 sx={{ fontSize: '1.6rem', mb: 1, fontWeight: 700, color: '#0f172a' }}
               >
-                Create a Agent 
+                Become an Agent
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 Sign up to start your immigration journey
@@ -337,12 +340,6 @@ const SignUp = () => {
             </Box>
 
             <form onSubmit={handleSubmit}>
-              {submitError && (
-                <Alert severity="error" sx={{ mb: 2 }}>
-                  {submitError}
-                </Alert>
-              )}
-
               {/* First Name & Last Name */}
               <Box sx={{ display: 'flex', gap: 2, mb: 2.5 }}>
                 <TextField
@@ -464,7 +461,6 @@ const SignUp = () => {
                     alignItems: 'center',
                     justifyContent: 'center',
                     bgcolor: '#f1f5f9',
-                    border: '1px solid #cbd5e1',
                     borderRadius: 1,
                     letterSpacing: 5,
                     fontWeight: 700,
@@ -477,10 +473,11 @@ const SignUp = () => {
                     pr: 5,
                   }}
                 >
-                  {captchaCode}
+                  <CaptchaImage code={captchaCode} />
                     <IconButton
                       size="small"
                     onClick={refreshCaptcha}
+                    aria-label="Refresh captcha"
                     disabled={isSubmitting}
                     sx={{
                       position: 'absolute',
