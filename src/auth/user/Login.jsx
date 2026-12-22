@@ -12,7 +12,6 @@ import {
   IconButton,
   Checkbox,
   FormControlLabel,
-  Alert,
   CircularProgress,
 } from '@mui/material';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
@@ -22,10 +21,11 @@ import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { createTheme, ThemeProvider } from '@mui/material/styles';
 import Image from 'next/image';
 import { useRouter } from 'next/router';
+import Swal from 'sweetalert2';
 import SiteLogo from '@/images/site-logo.png';
 import SignUpImage from '@/images/user-login-img.png';
 import MainApi from '@/util/MainApi';
-import { getPostLoginPath, normalizeRole } from '@/util/authRouting';
+import { getKycStatus, getNextStep, getUserLoginPath, getVendorType, isKycComplete, normalizeRole } from '@/util/authRouting';
 import { requestGoogleIdToken } from '@/util/googleAuth';
 import { getApiErrorMessage } from '@/util/profileHelpers';
 import { closeAuthLoading, showAuthLoading } from '@/util/authLoading';
@@ -50,7 +50,6 @@ const Login = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -69,9 +68,6 @@ const Login = () => {
       }));
     }
 
-    if (submitError) {
-      setSubmitError('');
-    }
   };
 
   const validate = () => {
@@ -101,7 +97,8 @@ const Login = () => {
     const data = payload?.data || payload || {};
     const tokenPayload = data?.tokens || payload?.tokens || {};
     const user = data?.user || payload?.user || data?.profile || payload?.profile || {};
-    const role = normalizeRole(getFirstValue(
+    const vendorType = getVendorType(user) || getVendorType(payload);
+    const normalizedRole = normalizeRole(getFirstValue(
       user?.role,
       user?.userRole,
       user?.roleName,
@@ -109,6 +106,10 @@ const Login = () => {
       payload?.role,
       'customer'
     ));
+    const role = normalizedRole === 'partner' && ['CONSULTANCY', 'TRAVEL_AGENT'].includes(vendorType) ? 'agent' : normalizedRole;
+    const persistedUser = { ...user, role, ...(vendorType ? { vendorType } : {}) };
+    const kycStatus = String(getKycStatus(payload, persistedUser) || '').trim();
+    const dashboardKycComplete = isKycComplete(payload, persistedUser);
     const accessToken = getFirstValue(
       data?.accessToken,
       data?.access_token,
@@ -139,8 +140,8 @@ const Login = () => {
     window.localStorage.setItem('userRole', role);
 
     if (user && typeof user === 'object') {
-      window.localStorage.setItem('userData', JSON.stringify(user));
-      window.localStorage.setItem('UserData', JSON.stringify(user));
+      window.localStorage.setItem('userData', JSON.stringify(persistedUser));
+      window.localStorage.setItem('UserData', JSON.stringify(persistedUser));
     }
 
     if (accessToken) {
@@ -157,9 +158,13 @@ const Login = () => {
 
     document.cookie = 'tripz_auth=true; path=/; SameSite=Lax';
     document.cookie = `tripz_role=${role}; path=/; SameSite=Lax`;
+    document.cookie = `tripz_kyc=${dashboardKycComplete ? 'true' : 'false'}; path=/; SameSite=Lax`;
+    document.cookie = `tripz_kyc_status=${encodeURIComponent(kycStatus || (dashboardKycComplete ? 'completed' : 'pending'))}; path=/; SameSite=Lax`;
+    document.cookie = `tripz_next_step=${encodeURIComponent(getNextStep(payload, persistedUser))}; path=/; SameSite=Lax`;
+    document.cookie = `tripz_vendor_type=${encodeURIComponent(vendorType)}; path=/; SameSite=Lax`;
     window.dispatchEvent(new Event('tripz-auth-change'));
 
-    return { role, user };
+    return { role, user: persistedUser };
   };
 
   const handleSubmit = async (e) => {
@@ -170,7 +175,6 @@ const Login = () => {
     }
 
     setIsSubmitting(true);
-    setSubmitError('');
     showAuthLoading('Signing in...');
 
     try {
@@ -180,12 +184,13 @@ const Login = () => {
       }, { skipAuth: true });
       const payload = response?.data || {};
       const { role, user } = persistAuthSession(payload);
-      const redirectPath = getPostLoginPath(role, payload, user);
+      const redirectPath = getUserLoginPath(role, payload, user);
       await router.push(redirectPath);
       closeAuthLoading();
     } catch (error) {
       closeAuthLoading();
-      setSubmitError(getApiErrorMessage(error, 'Login failed. Please check your email and password.'));
+      setIsSubmitting(false);
+      await Swal.fire({ icon: 'error', text: getApiErrorMessage(error, 'Login failed. Please check your email and password.'), confirmButtonColor: '#1a56db' });
     } finally {
       setIsSubmitting(false);
     }
@@ -193,7 +198,6 @@ const Login = () => {
 
   const handleGoogleLogin = async () => {
     setIsGoogleSubmitting(true);
-    setSubmitError('');
 
     try {
       const token = await requestGoogleIdToken();
@@ -204,12 +208,13 @@ const Login = () => {
       }, { skipAuth: true });
       const payload = response?.data || {};
       const { role, user } = persistAuthSession(payload);
-      const redirectPath = getPostLoginPath(role, payload, user);
+      const redirectPath = getUserLoginPath(role, payload, user);
       await router.push(redirectPath);
       closeAuthLoading();
     } catch (error) {
       closeAuthLoading();
-      setSubmitError(getApiErrorMessage(error, 'Google login failed. Please try again.'));
+      setIsGoogleSubmitting(false);
+      await Swal.fire({ icon: 'error', text: getApiErrorMessage(error, 'Google login failed. Please try again.'), confirmButtonColor: '#1a56db' });
     } finally {
       setIsGoogleSubmitting(false);
     }
@@ -238,7 +243,9 @@ const Login = () => {
           {/* ========== LEFT SIDE ========== */}
           <Box
             sx={{
-              flex: 1.3,
+              flex: '0 0 50%',
+              boxSizing: 'border-box',
+              minWidth: 0,
               display: { xs: 'none', md: 'flex' },
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -361,7 +368,9 @@ const Login = () => {
           <Box
             sx={{
               position: 'relative',
-              flex: 1,
+              flex: { xs: '0 0 100%', md: '0 0 50%' },
+              boxSizing: 'border-box',
+              minWidth: 0,
               p: { xs: 3, sm: 5, md: 6 },
               pt: { xs: 8, sm: 9 },
               display: 'flex',
@@ -384,11 +393,6 @@ const Login = () => {
             </Box>
 
             <form onSubmit={handleSubmit}>
-              {submitError && (
-                <Alert severity="error" sx={{ width: '92%', maxWidth: 520, mx: 'auto', mb: 2 }}>
-                  {submitError}
-                </Alert>
-              )}
 
               {/* Email Field with User Icon */}
               <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2.5 }}>

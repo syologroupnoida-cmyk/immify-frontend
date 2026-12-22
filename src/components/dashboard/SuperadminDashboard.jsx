@@ -72,6 +72,7 @@ const menuItems = [
         icon: <PackagesIcon />,
         children: [
             { name: 'Add Services', path: '/service/add-services' },
+            { name: 'Service Category List', path: '/service/categories' },
             { name: 'Service Listings', path: '/service/service-list' },
 
         ],
@@ -84,7 +85,7 @@ const menuItems = [
 
         ],
     },
-    { name: 'Credit Pack', icon: <MoneyIcon />, children: [
+    { name: 'Wallet & Payment', icon: <MoneyIcon />, children: [
         { name: 'Add Credit', path: '/admin/add-credit' },
         { name: 'Credit List', path: '/admin/credit-packs' },
     ] },

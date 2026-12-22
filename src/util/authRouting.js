@@ -441,6 +441,13 @@ export function getPostLoginPath(role, payload = {}, user = {}) {
     return getDashboardPath(role, user || payload);
 }
 
+export function getUserLoginPath(role, payload = {}, user = {}) {
+    if (normalizeRole(role) === 'customer' && !isVendorRole(role, getVendorType(user) || getVendorType(payload))) {
+        return '/';
+    }
+    return getPostLoginPath(role, payload, user);
+}
+
 export function getStoredUserData() {
     if (typeof window === 'undefined') {
         return null;

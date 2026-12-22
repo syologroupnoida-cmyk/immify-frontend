@@ -8,20 +8,20 @@ import {
     TextField,
     Button,
     Divider,
-    Chip,
     CircularProgress,
     Alert,
     InputAdornment,
+    FormControlLabel,
+    Switch,
 } from '@mui/material';
 import {
     Save as SaveIcon,
     Add as AddIcon,
-    Close as CloseIcon,
     Category as CategoryIcon,
     Edit as EditIcon,
 } from '@mui/icons-material';
 import { styled } from '@mui/material/styles';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/router';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
 
@@ -42,19 +42,6 @@ const SectionHeader = styled(Typography)(({ theme }) => ({
     marginBottom: theme.spacing(2),
 }));
 
-const ServiceChip = styled(Chip)(() => ({
-    backgroundColor: '#f1f5f9',
-    '& .MuiChip-deleteIcon': {
-        color: '#64748b',
-        '&:hover': {
-            color: '#ef4444',
-        },
-    },
-    '&:hover': {
-        backgroundColor: '#e2e8f0',
-    },
-}));
-
 // Constants
 const SERVICE_CATEGORIES_ENDPOINT = '/super-admin/service-categories';
 const UPDATE_CATEGORY_ENDPOINT = '/super-admin/service-categories';
@@ -63,8 +50,7 @@ const UPDATE_CATEGORY_ENDPOINT = '/super-admin/service-categories';
 // Main Component
 const EditService = () => {
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const categoryId = searchParams.get('id');
+    const categoryId = typeof router.query.id === 'string' ? router.query.id : ''; 
 
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -75,14 +61,13 @@ const EditService = () => {
     const [formData, setFormData] = useState({
         categoryName: '',
         description: '',
+        isActive: true,
     });
 
     const [services, setServices] = useState([]);
     const [newService, setNewService] = useState('');
     const [serviceErrors, setServiceErrors] = useState('');
 
-    // Track deleted services
-    const [deletedServiceIds, setDeletedServiceIds] = useState([]);
 
     // Validation errors
     const [errors, setErrors] = useState({
@@ -100,12 +85,15 @@ const EditService = () => {
         setLoading(true);
         setFetchError('');
         try {
-            const response = await MainApi.get(`${SERVICE_CATEGORIES_ENDPOINT}/${categoryId}`);
-            const data = response?.data?.data ?? response?.data ?? {};
+            const response = await MainApi.get(`${SERVICE_CATEGORIES_ENDPOINT}/${encodeURIComponent(categoryId)}`);
+            if (response?.data?.success === false) throw new Error(response.data.message || 'Unable to load category details.');
+            const result = response?.data?.data ?? response?.data ?? {};
+            const data = result.category ?? result;
 
             setFormData({
                 categoryName: data.name || '',
                 description: data.description || '',
+                isActive: data.isActive ?? true,
             });
 
             // Set services from the category
@@ -114,14 +102,13 @@ const EditService = () => {
                     id: service.id,
                     name: service.name || service.serviceName || '',
                     description: service.description || '',
-                    status: service.status || 'active',
+                    isActive: service.isActive ?? true,
                     isNew: false,
                 })));
             } else {
                 setServices([]);
             }
 
-            setDeletedServiceIds([]);
             setIsEditMode(true);
         } catch (error) {
             setFetchError(error?.response?.data?.message || error?.message || 'Unable to load category details.');
@@ -160,6 +147,7 @@ const EditService = () => {
             id: `temp_${Date.now()}`,
             name: serviceName,
             description: '',
+            isActive: true,
             isNew: true,
         };
 
@@ -169,14 +157,7 @@ const EditService = () => {
     };
 
     const handleRemoveService = (index) => {
-        const service = services[index];
-        // If it's an existing service with an ID, track it for deletion
-        if (service.id && !service.isNew && !String(service.id).startsWith('temp_')) {
-            setDeletedServiceIds(prev => [...prev, service.id]);
-        }
-        
-        const updatedServices = services.filter((_, i) => i !== index);
-        setServices(updatedServices);
+        setServices((current) => current.filter((_, i) => i !== index));
     };
 
     const handleUpdateService = (index, field, value) => {
@@ -202,7 +183,10 @@ const EditService = () => {
             isValid = false;
         }
 
-        if (services.length === 0) {
+        if (services.some((service) => !service.name.trim())) {
+            setServiceErrors('Every service must have a name.');
+            isValid = false;
+        } else if (services.length === 0) {
             setServiceErrors('At least one service is required');
             isValid = false;
         } else {
@@ -218,6 +202,7 @@ const EditService = () => {
         const payload = {
             name: formData.categoryName.trim(),
             description: formData.description.trim(),
+            isActive: formData.isActive,
         };
 
         // Prepare services data
@@ -225,6 +210,7 @@ const EditService = () => {
             const serviceData = {
                 name: service.name,
                 description: service.description || '',
+                isActive: service.isActive,
             };
 
             // If it's an existing service (has numeric ID), include the ID
@@ -235,13 +221,9 @@ const EditService = () => {
             return serviceData;
         });
 
-        // Add services and deleted service IDs to payload
+        // Include existing and newly added services.
         if (servicesPayload.length > 0) {
             payload.services = servicesPayload;
-        }
-
-        if (deletedServiceIds.length > 0) {
-            payload.deletedServiceIds = deletedServiceIds;
         }
 
         return payload;
@@ -259,7 +241,7 @@ const EditService = () => {
 
             if (isEditMode && categoryId) {
                 // Update existing category using PATCH
-                response = await MainApi.patch(`${UPDATE_CATEGORY_ENDPOINT}/${categoryId}`, payload);
+                response = await MainApi.patch(`${UPDATE_CATEGORY_ENDPOINT}/${encodeURIComponent(categoryId)}`, payload);
                 successMessage = 'Category updated successfully!';
             } else {
                 // Create new category using POST
@@ -267,12 +249,14 @@ const EditService = () => {
                 successMessage = 'Category created successfully!';
             }
 
+            if (response?.data?.success === false) throw new Error(response.data.message || 'Failed to save category.');
             await Swal.fire({
                 icon: 'success',
                 title: isEditMode ? 'Updated!' : 'Created!',
                 text: successMessage,
                 confirmButtonColor: '#f79f03',
             });
+            router.push('/service/categories');
 
         } catch (error) {
             const errorMsg = error?.response?.data?.message || error?.message || 'Failed to save category.';
@@ -289,7 +273,7 @@ const EditService = () => {
 
     // Handle cancel
     const handleCancel = () => {
-        router.push('/services');
+        router.push('/service/categories');
     };
 
     // Render loading state
@@ -369,6 +353,8 @@ const EditService = () => {
                     </Box>
                 </Box>
 
+                <FormControlLabel sx={{ mb: 2 }} control={<Switch checked={formData.isActive} onChange={(event) => handleChange('isActive', event.target.checked)} />} label="Category active" />
+
                 {/* Services Section */}
                 <Box>
                     <SectionHeader>Services</SectionHeader>
@@ -413,33 +399,14 @@ const EditService = () => {
                     </Box>
 
                     {services.length > 0 ? (
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                            {services.map((service, index) => (
-                                <ServiceChip
-                                    key={service.id || index}
-                                    label={
-                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                                            <span>{service.name}</span>
-                                            {service.isNew ? (
-                                                <Chip
-                                                    label="New"
-                                                    size="small"
-                                                    sx={{ height: 18, fontSize: '10px', bgcolor: '#fef3c7', color: '#92400e' }}
-                                                />
-                                            ) : (
-                                                <Chip
-                                                    label="Existing"
-                                                    size="small"
-                                                    sx={{ height: 18, fontSize: '10px', bgcolor: '#dbeafe', color: '#1e40af' }}
-                                                />
-                                            )}
-                                        </Box>
-                                    }
-                                    onDelete={() => handleRemoveService(index)}
-                                    deleteIcon={<CloseIcon />}
-                                    sx={{ py: 0.5 }}
-                                />
-                            ))}
+                        <Box sx={{ display: 'grid', gap: 1.5 }}>
+                            {services.map((service, index) => <Box key={service.id || index} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '2fr 2fr auto auto' }, gap: 1, alignItems: 'center' }}>
+                                <TextField size="small" label="Service name" value={service.name} onChange={(event) => handleUpdateService(index, 'name', event.target.value)} required />
+                                <TextField size="small" label="Description" value={service.description} onChange={(event) => handleUpdateService(index, 'description', event.target.value)} />
+                                <FormControlLabel control={<Switch checked={service.isActive} onChange={(event) => handleUpdateService(index, 'isActive', event.target.checked)} />} label="Active" />
+                                {service.isNew && <Button size="small" onClick={() => handleRemoveService(index)}>Remove</Button>}
+                            </Box>)}
+                            <Typography variant="caption" color="text.secondary">To delete an existing service, use Delete Service in the category list.</Typography>
                         </Box>
                     ) : (
                         <Box
@@ -459,7 +426,6 @@ const EditService = () => {
                     {services.length > 0 && (
                         <Typography variant="caption" color="textSecondary" sx={{ display: 'block', mt: 1 }}>
                             {services.length} service(s) added
-                            {deletedServiceIds.length > 0 && ` (${deletedServiceIds.length} marked for deletion)`}
                         </Typography>
                     )}
                 </Box>
@@ -477,7 +443,7 @@ const EditService = () => {
                     <Button
                         variant="contained"
                         onClick={handleSubmit}
-                        disabled={saving}
+                        disabled={saving || !!fetchError || !isEditMode}
                         startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <SaveIcon />}
                         sx={{
                             bgcolor: '#f79f03',

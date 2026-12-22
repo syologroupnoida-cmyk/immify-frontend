@@ -1,11 +1,11 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import CircularProgress from "@mui/material/CircularProgress";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import MessageRoundedIcon from "@mui/icons-material/MessageRounded";
 import Swal from "sweetalert2";
-import MainApi from "@/util/MainApi";
+import { openQuote } from "@/util/quoteModal";
 
 const inquiryTopics = [
   "Visa Services",
@@ -36,8 +36,7 @@ function splitName(name) {
 export default function FreeQuoteSection({ appearance = "default" }) {
   const [formState, setFormState] = useState(initialFormState)
   const [formErrors, setFormErrors] = useState({})
-  const [submitting, setSubmitting] = useState(false)
-  const submittingRef = useRef(false)
+  const submitting = false
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -55,7 +54,6 @@ export default function FreeQuoteSection({ appearance = "default" }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (submittingRef.current) return
 
     const nextErrors = {}
 
@@ -85,55 +83,8 @@ export default function FreeQuoteSection({ appearance = "default" }) {
       return
     }
 
-    submittingRef.current = true
-    setSubmitting(true)
-
-    try {
-      const { firstName, lastName } = splitName(formState.name)
-
-      const payload = {
-        firstName,
-        lastName,
-        email: formState.email.trim(),
-        phone: formState.phone.trim(),
-        country: "India",
-        state: "N/A",
-        city: "N/A",
-        servicesRequired: [formState.topic.trim()],
-        destinationCountries: [formState.destination.trim()],
-        message: formState.message.trim(),
-        additionalInformation: formState.message.trim(),
-        metadata: {
-          source: "website-free-quote",
-          serviceType: formState.topic.trim(),
-          destination: formState.destination.trim(),
-        },
-      }
-
-      const response = await MainApi.post("/leads", payload, {
-        skipAuth: true,
-        suppressAuthRedirect: true,
-      })
-
-      await Swal.fire({
-        icon: "success",
-        title: "Request sent",
-        text: response?.data?.message || "Thank you for contacting Immify. Your request has been submitted. This is an enquiry, not a confirmed booking or a guarantee that a provider will accept the case. Review provider terms and fees before proceeding.",
-        confirmButtonColor: "#1f2a77",
-      })
-
-      setFormState(initialFormState)
-    } catch (error) {
-      await Swal.fire({
-        icon: "error",
-        title: "Something went wrong",
-        text: error?.response?.data?.message || (error instanceof Error ? error.message : "Please try again."),
-        confirmButtonColor: "#1f2a77",
-      })
-    } finally {
-      submittingRef.current = false
-      setSubmitting(false)
-    }
+    const { firstName, lastName } = splitName(formState.name)
+    openQuote({ firstName, lastName, email: formState.email.trim(), phone: formState.phone.trim(), message: [formState.message.trim(), `Service: ${formState.topic.trim()}`, `Destination: ${formState.destination.trim()}`].filter(Boolean).join('\n') })
   }
 
   const fieldSx = {

@@ -59,12 +59,20 @@ import NotificationBell from '@/components/common/NotificationBell';
 import PartnerKycCard from '@/components/partner/PartnerKycCard';
 import { getDisplayRoleLabel, getPasswordRoute, getProfileRoute } from '@/util/authRouting';
 import MainApi from '@/util/MainApi';
+import Swal from 'sweetalert2';
+import { getServiceEligibility } from '@/util/serviceEligibility.mjs';
 
 const AGENT_WALLET_BALANCE_ENDPOINTS = ['/vendor/credits'];
 
 const menuItems = [
     { name: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard/agent' },
-    { name: 'Credit Packs', icon: <WalletIcon />, path: '/agent/credit-packs' },
+    { name: 'Credit Packs', icon: <WalletIcon />, children: [
+        { name: 'Available Packs', path: '/agent/credit-packs' },
+        { name: 'Payment Orders', path: '/agent/payment-orders' },
+    ] },
+    { name: 'Subscription', icon: <TicketIcon />, children: [
+        { name: 'Subscription Plan', path: '/agent/pricing' },
+    ] },
     {
         name: 'Services', icon: <SupportIcon />, children: [
             { name: 'Add Service', path: '/service/add-service-listing' },
@@ -290,6 +298,7 @@ const DashboardLayout = ({ children }) => {
     const [logoLoadError, setLogoLoadError] = useState(false);
     const [walletBalance, setWalletBalance] = useState(0);
     const [walletLoading, setWalletLoading] = useState(false);
+    const [checkingDashboardContext, setCheckingDashboardContext] = useState(false);
     const [currentPath, setCurrentPath] = useState('');
     const [user, setUser] = useState(null);
     const userName = getUserName(user);
@@ -426,6 +435,35 @@ const DashboardLayout = ({ children }) => {
         setOpenMenus(isOpen ? { [menuName]: false } : { [menuName]: true });
     };
 
+    const handleAddService = async (event) => {
+        event.preventDefault();
+        if (checkingDashboardContext) return;
+
+        setCheckingDashboardContext(true);
+        try {
+            const response = await MainApi.get('/vendor/dashboard-context', { suppressAuthRedirect: true });
+            if (response.data?.success === false) {
+                throw new Error(response.data.message || 'Unable to check your account status.');
+            }
+            const eligibility = getServiceEligibility(response.data);
+            if (!eligibility.allowed) {
+                const result = await Swal.fire({ icon: 'warning', title: 'Unable to add service', text: eligibility.message, confirmButtonColor: '#f79f03' });
+                if (result.isConfirmed && eligibility.redirectPath) await router.push(eligibility.redirectPath);
+                return;
+            }
+            await router.push('/service/add-service-listing');
+        } catch (error) {
+            await Swal.fire({
+                icon: 'error',
+                title: 'Unable to check account status',
+                text: error?.response?.data?.message || error?.message || 'Please try again.',
+                confirmButtonColor: '#f79f03',
+            });
+        } finally {
+            setCheckingDashboardContext(false);
+        }
+    };
+
     // Handle user profile menu
     const handleProfileMenuOpen = (event) => {
         setAnchorEl(event.currentTarget);
@@ -516,6 +554,8 @@ const DashboardLayout = ({ children }) => {
                                         key={child.name}
                                         component={NextLink}
                                         href={child.path}
+                                        onClick={child.path === '/service/add-service-listing' ? handleAddService : undefined}
+                                        disabled={child.path === '/service/add-service-listing' && checkingDashboardContext}
                                         selected={childActive}
                                         sx={{
                                             pl: 5.5,

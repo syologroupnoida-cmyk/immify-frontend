@@ -1,3 +1,4 @@
+import { openQuote } from '@/util/quoteModal';
 import Link from "next/link";
 import Image from "next/image";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
@@ -83,9 +84,9 @@ export default function ImmigrationVendorLocationDetailSection({ location }) {
                 <CheckCircleRoundedIcon className="h-4 w-4 text-emerald-600" />
                 {vendor.experience} experience
               </div>
-              <Link href="/lead-generation" className="mt-5 inline-flex w-full justify-center rounded-xl bg-[#1f2a77] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#17215f]">
+              <button type="button" onClick={() => openQuote()} className="mt-5 inline-flex w-full justify-center rounded-xl bg-[#1f2a77] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#17215f]">
                 Get Free Quote
-              </Link>
+              </button>
             </article>
           ))}
         </div>

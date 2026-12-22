@@ -1,3 +1,4 @@
+import { openQuote } from '@/util/quoteModal';
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/router";
@@ -200,7 +201,7 @@ export default function Header() {
     <header className="fixed top-0 left-0 z-50 w-full bg-[#1f2a77] text-white">
       <div className="border-b border-white/10 bg-[#17215f]">
         <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 text-xs font-medium sm:gap-5 sm:px-6 lg:px-8">
-          <Link href="/lead-generation" className="header-offer-marquee min-w-0 flex-1 overflow-hidden text-white/90 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+          <button type="button" onClick={() => openQuote()} className="header-offer-marquee text-left cursor-pointer min-w-0 flex-1 overflow-hidden text-white/90 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <span className="sr-only">Get a free quote for your global journey. Connect with immigration, visa and study abroad experts today.</span>
             <span className="header-offer-track" aria-hidden="true">
               {[0, 1].map((copy) => (
@@ -211,12 +212,12 @@ export default function Header() {
                 </span>
               ))}
             </span>
-          </Link>
+          </button>
           <SocialLinks compact />
-          <Link href="/lead-generation" className="hidden shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-white/85 transition hover:text-white sm:inline-flex" aria-label="Get Free Quote">
+          <button type="button" onClick={() => openQuote()} className="hidden shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap text-white/85 transition hover:text-white sm:inline-flex" aria-label="Get Free Quote">
             <ForumOutlined sx={{ fontSize: 14 }} />
             <span>Get Free Quote</span>
-          </Link>
+          </button>
           {!['customer', 'superadmin', 'admin'].includes(authenticatedUser?.role) && (
             <>
               <span className="hidden text-white/35 sm:inline" aria-hidden="true">|</span>
@@ -362,6 +363,11 @@ export default function Header() {
             <WorkOutlineOutlined sx={{ fontSize: 17 }} />
             <span>Jobs</span>
           </Link>
+
+          <button type="button" onClick={() => openQuote()} className="inline-flex cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white px-3 py-2 text-sm font-semibold text-[#1f2a77] transition hover:bg-blue-50">
+            <ForumOutlined sx={{ fontSize: 17 }} />
+            Get Quote
+          </button>
 
           <div className="relative" ref={userRef}>
             <button

@@ -1,6 +1,6 @@
 import AgentDashboard from '@/components/dashboard/AgentDashboard';
-import CreditPacks from '@/components/credits/CreditPacks';
+import WalletCreditPacks from '@/components/credits/WalletCreditPacks';
 
 export default function AgentCreditPacksPage() {
-    return <AgentDashboard><CreditPacks /></AgentDashboard>;
+    return <AgentDashboard><WalletCreditPacks /></AgentDashboard>;
 }

@@ -12,7 +12,6 @@ import {
   IconButton,
   Checkbox,
   FormControlLabel,
-  Alert,
   CircularProgress,
 } from '@mui/material';
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined';
@@ -59,7 +58,6 @@ const Login = () => {
   });
 
   const [errors, setErrors] = useState({});
-  const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -91,9 +89,6 @@ const Login = () => {
       }));
     }
 
-    if (submitError) {
-      setSubmitError('');
-    }
   };
 
   const validate = () => {
@@ -197,7 +192,6 @@ const Login = () => {
     }
 
     setIsSubmitting(true);
-    setSubmitError('');
     showAuthLoading('Signing in...');
 
     try {
@@ -208,6 +202,7 @@ const Login = () => {
       await completeLogin(response?.data || {});
     } catch (error) {
       closeAuthLoading();
+      setIsSubmitting(false);
       const message = getApiErrorMessage(error, 'Login failed. Please check your email and password.');
 
       if (isReviewMessage(message)) {
@@ -217,11 +212,10 @@ const Login = () => {
           text: reviewMessage,
           confirmButtonColor: '#1a56db',
         });
-        setSubmitError('');
         return;
       }
 
-      setSubmitError(message);
+      await Swal.fire({ icon: 'error', text: message, confirmButtonColor: '#1a56db' });
     } finally {
       setIsSubmitting(false);
     }
@@ -229,7 +223,6 @@ const Login = () => {
 
   const handleGoogleLogin = async () => {
     setIsGoogleSubmitting(true);
-    setSubmitError('');
 
     try {
       const token = await requestGoogleIdToken();
@@ -241,6 +234,7 @@ const Login = () => {
       await completeLogin(response?.data || {});
     } catch (error) {
       closeAuthLoading();
+      setIsGoogleSubmitting(false);
       const message = getApiErrorMessage(error, 'Google login failed. Please try again.');
 
       if (isReviewMessage(message)) {
@@ -250,11 +244,10 @@ const Login = () => {
           text: reviewMessage,
           confirmButtonColor: '#1a56db',
         });
-        setSubmitError('');
         return;
       }
 
-      setSubmitError(message);
+      await Swal.fire({ icon: 'error', text: message, confirmButtonColor: '#1a56db' });
     } finally {
       setIsGoogleSubmitting(false);
     }
@@ -283,7 +276,9 @@ const Login = () => {
           {/* ========== LEFT SIDE ========== */}
           <Box
             sx={{
-              flex: 1.3,
+              flex: '0 0 50%',
+              boxSizing: 'border-box',
+              minWidth: 0,
               display: { xs: 'none', md: 'flex' },
               flexDirection: 'column',
               justifyContent: 'space-between',
@@ -406,7 +401,9 @@ const Login = () => {
           <Box
             sx={{
               position: 'relative',
-              flex: 1,
+              flex: { xs: '0 0 100%', md: '0 0 50%' },
+              boxSizing: 'border-box',
+              minWidth: 0,
               p: { xs: 3, sm: 5, md: 6 },
               pt: { xs: 8, sm: 9 },
               display: 'flex',
@@ -429,11 +426,6 @@ const Login = () => {
             </Box>
 
             <form onSubmit={handleSubmit}>
-              {submitError && (
-                <Alert severity="error" sx={{ width: '92%', maxWidth: 520, mx: 'auto', mb: 2 }}>
-                  {submitError}
-                </Alert>
-              )}
 
               {/* Email Field with User Icon */}
               <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2.5 }}>

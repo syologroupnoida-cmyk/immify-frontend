@@ -1,3 +1,4 @@
+import { openQuote } from '@/util/quoteModal';
 import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
@@ -183,7 +184,7 @@ export default function MarketplaceServiceDetailSection() {
                 </div>
                 <div className="p-5">
                   <QuoteSummary listing={listing} />
-                  <Link href={{ pathname: "/lead-generation", query: { service: listing.id, vendor: listing.vendor?.id || "" } }} className="mt-6 flex min-h-11 items-center justify-center rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800">Get a free quote</Link>
+                  <button type="button" onClick={() => openQuote({ categoryId: listing.categoryId || "", serviceId: listing.serviceId || "" })} className="mt-6 flex min-h-11 items-center justify-center rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800">Get a free quote</button>
                 </div>
               </aside>
             )}

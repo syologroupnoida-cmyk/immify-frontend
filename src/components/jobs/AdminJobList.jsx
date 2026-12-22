@@ -460,7 +460,13 @@ export function JobListingsTable({
                 skip: page * rowsPerPage,
             };
 
-            if (tabStatus) params.status = tabStatus;
+            if (tabStatus) {
+                if (endpoint === ADMIN_JOB_LISTINGS_ENDPOINT) {
+                    params.reviewStatus = tabStatus;
+                } else {
+                    params.status = tabStatus;
+                }
+            }
             if (searchQuery) params.search = searchQuery;
 
             const response = await MainApi.get(endpoint, { params });
