@@ -12,9 +12,10 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremium';
 import Swal from 'sweetalert2';
 import MainApi from '@/util/MainApi';
+import { loadRazorpay, openRazorpay } from '@/components/credits/WalletCreditPacks';
+import { purchaseSubscriptionPlan } from '@/util/subscriptionCheckout.mjs';
 
 const VENDOR_SUBSCRIPTION_PLANS_ENDPOINT = '/vendor/subscriptions/plans';
-const VENDOR_SUBSCRIPTION_CHECKOUT_ENDPOINT = '/vendor/subscriptions/checkout';
 
 function extractSubscriptionPlans(data) {
     if (!data) return [];
@@ -149,27 +150,6 @@ async function fetchSubscriptionPlans() {
     return sortSubscriptionPlans(mappedPlans);
 }
 
-async function purchaseSubscriptionPlan(planId) {
-    const checkout = await MainApi.post(VENDOR_SUBSCRIPTION_CHECKOUT_ENDPOINT, {
-        planId,
-        autoRenew: false,
-    });
-    const payload = checkout.data;
-    const order = payload?.data?.paymentOrder || payload?.paymentOrder;
-    const paymentOrderId = payload?.data?.paymentOrderId || payload?.paymentOrderId
-        || order?.id || order?._id || payload?.data?.payment_order_id || payload?.payment_order_id;
-
-    if (!paymentOrderId) {
-        throw new Error('Checkout did not return a payment order ID. Please contact support before retrying.');
-    }
-
-    const verification = await MainApi.post(`/payments/orders/${encodeURIComponent(paymentOrderId)}/verify`, {
-        providerPaymentId: `pay_stub_${Math.floor(Date.now() / 1000)}`,
-        signature: 'STUB_OK',
-    });
-    return verification.data;
-}
-
 export default function AgentPlansPricing() {
     const [plans, setPlans] = useState([]);
     const [isLoadingPlans, setIsLoadingPlans] = useState(true);
@@ -207,7 +187,7 @@ export default function AgentPlansPricing() {
         setPurchasingPlanId(plan.id);
 
         try {
-            const response = await purchaseSubscriptionPlan(checkoutPlanId);
+            const response = await purchaseSubscriptionPlan({ api: MainApi, loadRazorpay, openRazorpay, planId: checkoutPlanId, planName: plan.name });
             await Swal.fire({
                 icon: 'success',
                 title: 'Subscription activated',
