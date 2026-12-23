@@ -435,7 +435,7 @@ const DashboardLayout = ({ children }) => {
         setOpenMenus(isOpen ? { [menuName]: false } : { [menuName]: true });
     };
 
-    const handleAddService = async (event) => {
+    const handleCreateListing = async (event, path, type) => {
         event.preventDefault();
         if (checkingDashboardContext) return;
 
@@ -447,11 +447,11 @@ const DashboardLayout = ({ children }) => {
             }
             const eligibility = getServiceEligibility(response.data);
             if (!eligibility.allowed) {
-                const result = await Swal.fire({ icon: 'warning', title: 'Unable to add service', text: eligibility.message, confirmButtonColor: '#f79f03' });
+                const result = await Swal.fire({ icon: 'warning', title: `Unable to add ${type}`, text: eligibility.message, confirmButtonColor: '#f79f03' });
                 if (result.isConfirmed && eligibility.redirectPath) await router.push(eligibility.redirectPath);
                 return;
             }
-            await router.push('/service/add-service-listing');
+            await router.push(path);
         } catch (error) {
             await Swal.fire({
                 icon: 'error',
@@ -554,8 +554,10 @@ const DashboardLayout = ({ children }) => {
                                         key={child.name}
                                         component={NextLink}
                                         href={child.path}
-                                        onClick={child.path === '/service/add-service-listing' ? handleAddService : undefined}
-                                        disabled={child.path === '/service/add-service-listing' && checkingDashboardContext}
+                                        onClick={['/service/add-service-listing', '/agent/add-job'].includes(child.path)
+                                            ? (event) => handleCreateListing(event, child.path, child.path === '/agent/add-job' ? 'job' : 'service')
+                                            : undefined}
+                                        disabled={['/service/add-service-listing', '/agent/add-job'].includes(child.path) && checkingDashboardContext}
                                         selected={childActive}
                                         sx={{
                                             pl: 5.5,
