@@ -468,6 +468,14 @@ export default function LeadGenerationModal({ open, onClose, onExited, initialVa
                 minHeight: 610,
                 bgcolor: '#eef3ff',
                 overflow: 'hidden',
+                '&::after': {
+                  content: '""',
+                  position: 'absolute',
+                  inset: 0,
+                  zIndex: 3,
+                  pointerEvents: 'none',
+                  background: 'linear-gradient(to right, transparent 42%, rgba(255,255,255,0.18) 60%, rgba(255,255,255,0.68) 83%, #fff 100%)',
+                },
               }}
             >
               <Image

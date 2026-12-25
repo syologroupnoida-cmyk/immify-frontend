@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import Pagination from '@mui/material/Pagination';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import PortalHero from '@/components/common/PortalHero';
+import FeaturedVendorBanner from '@/components/common/FeaturedVendorBanner';
 import VendorImage from '@/components/common/VendorImage';
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined';
 import StarRoundedIcon from '@mui/icons-material/StarRounded';
@@ -80,6 +81,7 @@ export default function VendorDirectory() {
 
   const pages = Math.max(1, Math.ceil(result.total / TAKE));
   return <main className="min-h-screen bg-[#f6f8fb] pb-12 pt-[88px]">
+    <FeaturedVendorBanner />
     <PortalHero heading="Discover Providers for Your Global Plans" label="Provider Directory" description="Find the right expertise for your next chapter. Compare providers by service and location.">
       <form onSubmit={(event) => { event.preventDefault(); setPage(0); setFilters({ search: search.trim(), city: city.trim(), category: category.trim() }); }} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <input aria-label="Search providers" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search provider or service" className="h-12 min-w-0 rounded-md border border-slate-200 bg-white px-4 text-sm outline-blue-600" />

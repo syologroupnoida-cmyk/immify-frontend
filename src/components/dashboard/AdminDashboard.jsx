@@ -447,7 +447,7 @@ const DashboardLayout = ({ children }) => {
                         </Button>
                         <NotificationBell />
                         <IconButton onClick={handleProfileMenuOpen} sx={{ p: 0 }}>
-                            <Avatar sx={{ bgcolor: '#f79f03', width: 40, height: 40, cursor: 'pointer' }}>
+                            <Avatar sx={{ bgcolor: '#1f2a77', width: 40, height: 40, cursor: 'pointer' }}>
                                 {userInitial}
                             </Avatar>
                         </IconButton>
@@ -552,10 +552,10 @@ const DashboardLayout = ({ children }) => {
                     <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
                         <Stack direction="row" spacing={1.5} alignItems="flex-start">
                             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, minWidth: 44 }}>
-                                <Box sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: '#fff7e8', color: '#f79f03', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <Box sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: '#eef0ff', color: '#1f2a77', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                     <ProfileIcon sx={{ fontSize: 20 }} />
                                 </Box>
-                                <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 0.7, py: 0.2, borderRadius: '999px', bgcolor: '#eef6ff', border: '1px solid #cfe6ff', color: '#1687f9' }}>
+                                <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 0.7, py: 0.2, borderRadius: '999px', bgcolor: '#eef0ff', border: '1px solid #cbd2f4', color: '#1f2a77' }}>
                                     <Typography variant="caption" fontWeight={800} sx={{ fontSize: 10, textTransform: 'capitalize', lineHeight: 1.2 }}>
                                         {getDisplayRoleLabel(user?.role || user?.userRole || user?.roleName || user?.type || '')}
                                     </Typography>

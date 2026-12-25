@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import ChatBubbleOutlineRounded from '@mui/icons-material/ChatBubbleOutlineRounded';
 import SupportAgentRounded from '@mui/icons-material/SupportAgentRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import SendRounded from '@mui/icons-material/SendRounded';
@@ -15,6 +14,16 @@ const questions = [
 
 function BotMessage({ children }) {
   return <div className="flex items-start gap-2"><span className="mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700"><SupportAgentRounded sx={{ fontSize: 17 }} /></span><p className="max-w-[85%] whitespace-pre-wrap break-words rounded-xl bg-white px-4 py-3 text-sm leading-relaxed text-slate-800 shadow-sm">{children}</p></div>;
+}
+
+function ChatbotIcon() {
+  return <svg className="chatbot-icon" viewBox="0 0 48 48" width="40" height="40" fill="none" aria-hidden="true">
+    <path d="M5 17v-5M43 17v-5" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M5.5 19C2.2 20.3 2 27.8 6.5 29.5M42.5 19c3.3 1.3 3.5 8.8-1 10.5" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M7 23.5C7 14.4 14.6 8 24 8s17 6.4 17 15.5S33.4 39 24 39c-3.6 0-6.8-.8-9.5-2.2L10 39l1.1-4.7A14.4 14.4 0 0 1 7 23.5Z" fill="currentColor" />
+    <rect x="11" y="15" width="26" height="18" rx="8" fill="var(--chatbot-background)" />
+    <path d="M15 23c.8-1.9 3.5-1.9 4.3 0M28.7 23c.8-1.9 3.5-1.9 4.3 0M22.2 27c1.1 1.1 2.5 1.1 3.6 0" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>;
 }
 
 function playOpenSound() {
@@ -155,7 +164,7 @@ export default function EnquiryChatbot() {
           </form>}
         </div>
       </section>}
-      <button type="button" aria-label={open ? 'Close enquiry chat' : 'Open enquiry chat'} aria-expanded={open} onClick={() => { window.clearTimeout(autoOpenTimer.current); if (!open) playOpenSound(); setOpen(!open); }} className="ml-auto flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[#1a56db] text-white shadow-lg hover:bg-[#1648b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700">{open ? <CloseRounded /> : <ChatBubbleOutlineRounded />}</button>
+      <button type="button" aria-label={open ? 'Close enquiry chat' : 'Open enquiry chat'} aria-expanded={open} onClick={() => { window.clearTimeout(autoOpenTimer.current); if (!open) playOpenSound(); setOpen(!open); }} className="chatbot-launcher relative ml-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-[#1a56db] text-white shadow-lg hover:bg-[#1648b6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a56db]">{open ? <CloseRounded /> : <ChatbotIcon />}</button>
     </div>
   );
 }

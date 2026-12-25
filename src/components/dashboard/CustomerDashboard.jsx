@@ -70,7 +70,7 @@ import LogoutButton from '@/components/common/LogoutButton';
 import NotificationBell from '@/components/common/NotificationBell';
 import { getDisplayRoleLabel, getPasswordRoute, getProfileRoute } from '@/util/authRouting';
 
-const accent = '#f79f03';
+const accent = '#1f2a77';
 
 function getStoredUser() {
     if (typeof window === 'undefined') return null;
@@ -700,10 +700,10 @@ const DashboardLayout = ({ children }) => {
                     <Box sx={{ p: 2, borderBottom: 1, borderColor: 'divider' }}>
                         <Stack direction="row" spacing={1.5} alignItems="flex-start">
                             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.75, minWidth: 44 }}>
-                                <Box sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: '#fff7e8', color: accent, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <Box sx={{ width: 36, height: 36, borderRadius: '50%', bgcolor: '#eef0ff', color: accent, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                     <ProfileIcon sx={{ fontSize: 20 }} />
                                 </Box>
-                                <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 0.7, py: 0.2, borderRadius: '999px', bgcolor: '#fff7e8', border: '1px solid #ffe2b0', color: accent }}>
+                                <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 0.7, py: 0.2, borderRadius: '999px', bgcolor: '#eef0ff', border: '1px solid #cbd2f4', color: accent }}>
                                     <Typography variant="caption" fontWeight={800} sx={{ fontSize: 10, textTransform: 'capitalize', lineHeight: 1.2 }}>
                                         {getDisplayRoleLabel(user?.role || user?.userRole || user?.roleName || user?.type || '')}
                                     </Typography>
