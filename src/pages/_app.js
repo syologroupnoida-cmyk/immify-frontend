@@ -88,7 +88,7 @@ export default function App({ Component, pageProps }) {
   }, [router.asPath]);
 
   return (
-    <div className={`min-h-screen bg-slate-50${useDefaultLayout ? " pt-5" : ""}`}>
+    <div className={`min-h-screen bg-slate-50${useDefaultLayout ? " pt-5" : ""}${isDashboardPage ? " dashboard-page" : ""}`}>
       {useDefaultLayout && <Header />}
       {useDefaultLayout && <FloatingQuickActions />}
       <Component {...pageProps} />

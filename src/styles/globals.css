@@ -26,6 +26,56 @@ body {
   overflow-x: clip;
 }
 
+@keyframes chatbot-glow {
+  0%, 100% { box-shadow: 0 4px 14px rgba(26, 86, 219, 0.35), 0 0 0 0 rgba(26, 86, 219, 0.25); }
+  50% { box-shadow: 0 4px 18px rgba(26, 86, 219, 0.45), 0 0 0 7px rgba(26, 86, 219, 0); }
+}
+
+.chatbot-launcher { --chatbot-background: #1a56db; animation: chatbot-glow 2.5s ease-in-out infinite; }
+.chatbot-launcher:hover { --chatbot-background: #1648b6; }
+
+@keyframes chatbot-wave {
+  0%, 75%, 100% { transform: rotate(0); }
+  82% { transform: rotate(-8deg); }
+  90% { transform: rotate(8deg); }
+}
+
+.chatbot-icon { animation: chatbot-wave 3.5s ease-in-out infinite; transform-origin: center; }
+
+@keyframes vendor-banner-scroll {
+  to { transform: translateX(-50%); }
+}
+
+.vendor-banner-track { display: flex; width: max-content; animation: vendor-banner-scroll 32s linear infinite; }
+.vendor-banner-viewport { scrollbar-width: none; }
+.vendor-banner-viewport::-webkit-scrollbar { display: none; }
+
+@keyframes christmas-snowfall {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 32px 140px, -20px 100px; }
+}
+
+.christmas-snow {
+  background-image: radial-gradient(circle, rgba(255,255,255,.75) 1px, transparent 1.5px), radial-gradient(circle, rgba(255,255,255,.4) 1px, transparent 1.5px);
+  background-size: 83px 70px, 113px 100px;
+  animation: christmas-snowfall 12s linear infinite;
+  opacity: .65;
+}
+
+@keyframes christmas-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.christmas-decoration { animation: christmas-float 3s ease-in-out infinite; }
+.vendor-banner-group { display: flex; gap: 12px; padding-right: 12px; }
+.vendor-banner-viewport:hover .vendor-banner-track,
+.vendor-banner-viewport:focus-within .vendor-banner-track { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .chatbot-launcher, .chatbot-icon, .vendor-banner-track, .christmas-snow, .christmas-decoration { animation: none; }
+  .vendor-banner-group[aria-hidden="true"] { display: none; }
+}
+
 html {
   scrollbar-gutter: stable;
   overflow-y: auto;
@@ -47,6 +97,16 @@ body,
 body.swal2-shown {
   overflow-y: hidden !important;
   padding-right: 0 !important;
+}
+
+/* Keep dashboard form actions consistent across roles without changing cancel or destructive actions. */
+.dashboard-page form .MuiButton-contained:not(.MuiButton-colorError):not(.Mui-disabled) {
+  background-color: #1f2a77;
+  color: #fff;
+}
+
+.dashboard-page form .MuiButton-contained:not(.MuiButton-colorError):not(.Mui-disabled):hover {
+  background-color: #17215f;
 }
 
 .swal2-container {

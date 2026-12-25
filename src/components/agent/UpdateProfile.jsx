@@ -30,7 +30,7 @@ import {
   readStoredUserFromStorage,
 } from '@/util/profileHelpers';
 
-const accent = '#f79f03';
+const accent = '#1f2a77';
 const deepText = '#24313f';
 
 
