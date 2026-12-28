@@ -1,13 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import {
   AnalyticsOutlined,
   CampaignOutlined,
   CheckCircleOutlined,
   GroupsOutlined,
   LocalOfferOutlined,
-  PhoneIphoneOutlined,
   RocketLaunchOutlined,
 } from "@mui/icons-material";
 
@@ -36,18 +34,12 @@ const stats = [
 ];
 
 const steps = [
-  "Share your mobile number",
+  "Explore advertising options",
   "Choose campaign goal",
   "Go live with guided setup",
 ];
 
 export default function AdvertisePage() {
-  const [mobileNumber, setMobileNumber] = useState("");
-
-  const handleMobileChange = (event) => {
-    setMobileNumber(event.target.value.replace(/\D/g, "").slice(0, 10));
-  };
-
   return (
     <main className="min-h-screen bg-[#f5f8fb] pt-16">
       <section className="bg-white">
@@ -64,34 +56,6 @@ export default function AdvertisePage() {
             <p className="mt-4 text-base leading-7 text-slate-600 sm:text-lg">
               Reach customers searching for trusted services, jobs, relocation support, travel help, and immigration guidance.
             </p>
-
-            <form className="mt-7 max-w-md rounded-[10px] border border-slate-200 bg-slate-50 p-3 shadow-sm">
-              <label htmlFor="advertiseMobile" className="mb-2 block text-sm font-semibold text-slate-800">
-                Enter mobile number
-              </label>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 py-3">
-                  <PhoneIphoneOutlined sx={{ fontSize: 20, color: "#64748b" }} />
-                  <input
-                    id="advertiseMobile"
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    pattern="[0-9]{10}"
-                    value={mobileNumber}
-                    onChange={handleMobileChange}
-                    placeholder="9876543210"
-                    className="min-w-0 flex-1 bg-transparent text-sm font-medium text-slate-900 outline-none placeholder:text-slate-400"
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#1f2a77] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#17215f]"
-                >
-                  Get callback
-                </button>
-              </div>
-            </form>
 
             <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {stats.map((item) => (
@@ -159,7 +123,7 @@ export default function AdvertisePage() {
           <div>
             <h2 className="text-2xl font-semibold">Ready to advertise your service?</h2>
             <p className="mt-2 text-sm leading-6 text-white/75">
-              Start with your phone number and our team can help you choose the right campaign placement.
+              Explore the marketplace and find the right campaign placement for your business.
             </p>
           </div>
           <Link
