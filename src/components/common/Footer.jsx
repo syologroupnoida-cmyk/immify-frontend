@@ -117,7 +117,7 @@ export default function Footer() {
             <div className="mt-5 space-y-3 text-sm text-white/70">
               <p className="flex items-center gap-2">
                 <EmailRoundedIcon className="h-4 w-4 text-sky-200" />
-                <Link href="/contact" className="hover:text-white">Send a support enquiry</Link>
+                <a href="mailto:info@immifyglobal.com" className="hover:text-white">info@immifyglobal.com</a>
               </p>
               <p className="flex items-center gap-2">
                 <LocationOnRoundedIcon className="h-4 w-4 text-sky-200" />

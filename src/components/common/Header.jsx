@@ -200,7 +200,7 @@ export default function Header() {
   return (
     <header className="fixed top-0 left-0 z-50 w-full bg-[#1f2a77] text-white">
       <div className="border-b border-white/10 bg-[#17215f]">
-        <div className="mx-auto flex min-h-11 w-full items-center gap-3 px-4 text-xs font-medium sm:gap-5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-8 w-full items-center gap-3 px-4 text-xs font-medium sm:gap-5 sm:px-6 lg:px-8">
           <button type="button" onClick={() => openQuote()} className="header-offer-marquee text-left cursor-pointer min-w-0 flex-1 overflow-hidden text-white/90 transition hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
             <span className="sr-only">Get a free quote for your global journey. Connect with immigration, visa and study abroad experts today.</span>
             <span className="header-offer-track" aria-hidden="true">
