@@ -1,6 +1,6 @@
 .hero {
   --hero-gutter: 16px;
-  margin-top: 88px;
+  margin-top: 76px;
   overflow: hidden;
   color: #061b43;
   background: linear-gradient(135deg, #e2f5ff 0%, #e9f1ff 57%, #eef7ff 100%);

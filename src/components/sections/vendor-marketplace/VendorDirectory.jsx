@@ -80,7 +80,7 @@ export default function VendorDirectory() {
   };
 
   const pages = Math.max(1, Math.ceil(result.total / TAKE));
-  return <main className="min-h-screen bg-[#f6f8fb] pb-12 pt-[88px]">
+  return <main className="min-h-screen bg-[#f6f8fb] pb-12 pt-[76px]">
     <FeaturedVendorBanner />
     <PortalHero heading="Discover Providers for Your Global Plans" label="Provider Directory" description="Find the right expertise for your next chapter. Compare providers by service and location.">
       <form onSubmit={(event) => { event.preventDefault(); setPage(0); setFilters({ search: search.trim(), city: city.trim(), category: category.trim() }); }} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">

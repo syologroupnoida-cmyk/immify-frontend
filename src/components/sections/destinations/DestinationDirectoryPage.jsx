@@ -7,7 +7,7 @@ import RelatedDestinationSection from "./RelatedDestinationSection";
 export default function DestinationDirectoryPage({ category = "international" }) {
   const label = category === "national" ? "National" : "International";
   return (
-    <main className="min-h-screen bg-white pb-10 pt-[88px]">
+    <main className="min-h-screen bg-white pb-10 pt-[76px]">
       <PageSeo title={`${label} Destinations | Immify`} description={category === "national" ? "Explore cities across India and find local immigration, visa and study abroad support." : "Explore countries and find immigration, study abroad and relocation support with Immify."} />
       <FeaturedVendorBanner />
       <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
